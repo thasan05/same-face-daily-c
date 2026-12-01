@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from ..chronology import ChronoInput, ChronoResult, analyze, derive_year, expected_date
@@ -39,6 +40,7 @@ class ImportPlan:
     chronology: ChronoResult
     exact_duplicates: dict[str, list[str]]
     similar_pairs: list[tuple[str, str, int]] = field(default_factory=list)
+    source_path: Path | None = None
 
 
 def detect_adapter(src: ExportSource):
@@ -104,7 +106,7 @@ def build_plan(path, start: dt.date, tz: ZoneInfo, *, read_images: bool = True,
                 d = hamming(a.facts.phash, b.facts.phash)  # type: ignore[union-attr]
                 if d <= similar_threshold and a.facts.sha256 != b.facts.sha256:  # type: ignore[union-attr]
                     similar.append((a.record.media_key, b.record.media_key, d))
-    return ImportPlan(manifest, kind, fingerprint, problems, photos, skipped, chrono, dups, similar)
+    return ImportPlan(manifest, kind, fingerprint, problems, photos, skipped, chrono, dups, similar, Path(path))
 
 
 def summarize(plan: ImportPlan) -> dict:

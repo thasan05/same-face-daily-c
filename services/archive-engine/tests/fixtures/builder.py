@@ -36,8 +36,12 @@ def make_image(seed: int, size=(640, 640), face=True, exif: bytes | None = None)
     base = np.linspace(180, 230, w, dtype=np.float32)[None, :, None].repeat(h, 0).repeat(3, 2)
     base += rng.normal(0, 3, base.shape)
     im = Image.fromarray(np.clip(base, 0, 255).astype("uint8"))
+    d = ImageDraw.Draw(im)
+    for _ in range(6):  # seed-specific background structure so perceptual hashes differ
+        x0, y0 = int(rng.integers(0, w)), int(rng.integers(0, h))
+        x1, y1 = x0 + int(rng.integers(20, w // 2)), y0 + int(rng.integers(20, h // 2))
+        d.rectangle([x0, y0, x1, y1], fill=tuple(int(c) for c in rng.integers(60, 250, 3)))
     if face:
-        d = ImageDraw.Draw(im)
         cx, cy, r = w // 2 + int(rng.integers(-10, 10)), int(h * 0.45), int(w * 0.2)
         d.ellipse([cx - r, cy - int(r * 1.25), cx + r, cy + int(r * 1.25)], fill=(196, 150, 120))
         for ex in (-0.4, 0.4):
