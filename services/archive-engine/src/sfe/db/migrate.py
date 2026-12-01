@@ -28,11 +28,18 @@ def migrate(url: str, directory: Path | None = None) -> list[str]:
     files = sorted(directory.glob("[0-9][0-9][0-9][0-9]_*.sql"))
     applied_now: list[str] = []
     with psycopg.connect(url, autocommit=True) as conn:
+        # Migration history lives inside the archive schema, so a schema-level backup includes it.
+        conn.execute("create schema if not exists archive")
         conn.execute("""
-            create table if not exists public.sfe_schema_migrations (
+            create table if not exists archive.schema_migrations (
               version text primary key, checksum text not null, applied_at timestamptz not null default now())
         """)
-        done = {r[0]: r[1] for r in conn.execute("select version, checksum from public.sfe_schema_migrations")}
+        legacy = conn.execute("select to_regclass('public.sfe_schema_migrations') is not null").fetchone()[0]
+        if legacy:  # early installs kept the history in public
+            conn.execute("""insert into archive.schema_migrations select * from public.sfe_schema_migrations
+                            on conflict (version) do nothing""")
+            conn.execute("drop table public.sfe_schema_migrations")
+        done = {r[0]: r[1] for r in conn.execute("select version, checksum from archive.schema_migrations")}
         for f in files:
             sql = f.read_text()
             checksum = hashlib.sha256(sql.encode()).hexdigest()
@@ -43,7 +50,7 @@ def migrate(url: str, directory: Path | None = None) -> list[str]:
             log.info("applying migration %s", f.name)
             with conn.transaction():
                 conn.execute(sql)
-                conn.execute("insert into public.sfe_schema_migrations (version, checksum) values (%s, %s)",
+                conn.execute("insert into archive.schema_migrations (version, checksum) values (%s, %s)",
                              (f.name, checksum))
             applied_now.append(f.name)
     return applied_now
