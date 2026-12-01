@@ -256,11 +256,7 @@ def role_conn(db_url):
         users.append(user)
         su.execute(f"create role {user} login password 'pw' in role {role}")
         su.close()
-        host_url = db_url.replace("postgres@", f"{user}:pw@", 1) if "postgres@" in db_url else None
-        if host_url is None:
-            base, rest = db_url.split("://", 1)
-            creds, hostpart = rest.split("@", 1)
-            host_url = f"{base}://{user}:pw@{hostpart}"
+        host_url = psycopg.conninfo.make_conninfo(db_url, user=user, password="pw")
         c = connect(host_url, actor=role)
         conns.append(c)
         return c

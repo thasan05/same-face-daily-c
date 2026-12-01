@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily database backup (03:17 Asia/Dhaka) and monthly restore drill
+
+[Timer]
+OnCalendar=*-*-* 03:17:00 Asia/Dhaka
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

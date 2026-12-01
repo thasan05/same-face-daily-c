@@ -1,0 +1,34 @@
+[Unit]
+Description=SAME.FACE.EVERYDAY job worker (variants, faces, composites, films, notifications)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=sfe
+Group=sfe
+EnvironmentFile=/etc/sfe/sfe.env
+WorkingDirectory=/opt/sfe/services/archive-engine
+ExecStart=/opt/sfe/services/archive-engine/.venv/bin/sfe work
+Restart=always
+RestartSec=10
+# Long renders must be allowed to finish; the queue reclaims expired leases after a crash.
+TimeoutStopSec=120
+Nice=5
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/sfe
+CapabilityBoundingSet=
+MemoryMax=3G
+
+[Install]
+WantedBy=multi-user.target

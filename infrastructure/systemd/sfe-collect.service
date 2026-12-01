@@ -1,0 +1,19 @@
+[Unit]
+Description=SAME.FACE.EVERYDAY: check Google Drive for new Instagram exports
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sfe
+Group=sfe
+EnvironmentFile=/etc/sfe/sfe.env
+WorkingDirectory=/opt/sfe/services/archive-engine
+# Runs hourly; the command itself honours the polling interval set in the admin dashboard.
+ExecStart=/opt/sfe/services/archive-engine/.venv/bin/sfe collect
+TimeoutStartSec=3h
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sfe
