@@ -28,7 +28,9 @@ matched, the Day 298 correction was intact and role permissions worked.
 
 ## Recover from losing the database
 
-1. Create a new, empty PostgreSQL database (a new Supabase project is fine). Copy its owner URL.
+1. Create a new, empty PostgreSQL database (a new Supabase project is fine) running the **same or a
+   newer major version** than the `pg_dump` that made the backup (dumps from pg_dump 17 do not
+   restore into PostgreSQL 16). Copy its owner URL.
 2. On any machine with this repository and the engine installed (`uv sync` in
    `services/archive-engine`), download the newest backup and its `.json` file from R2
    (`sfe-private/backups/db/YYYY/MM/`) — e.g. from the Cloudflare dashboard.
