@@ -1,0 +1,58 @@
+# ── Personal data: never commit ─────────────────────────────
+*.zip
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.heic
+*.HEIC
+*.png
+*.mp4
+*.mov
+*.webp
+*.avif
+!apps/web/public/**/*.png
+!apps/web/public/**/*.svg
+!services/archive-engine/tests/fixtures/synthetic/**/*.jpg
+exports/
+var/
+data/
+*.dump
+*.sql.gz
+*.age
+
+# ── Secrets ─────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+credentials*.json
+token*.json
+
+# ── Python ──────────────────────────────────────────────────
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ── Node / Next.js ──────────────────────────────────────────
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# ── OS / editors ────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
