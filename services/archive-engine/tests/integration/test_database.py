@@ -198,6 +198,7 @@ def test_variants_job_strips_metadata_and_publishes_manifest(ctx, tmp_path):
     n = drain(ctx, "t", kinds=["variants", "publish_site"])
     assert n == 3
     keys = [k for k, _ in ctx.storage.list("public", "photos/")]
+    assert {k for k, _ in ctx.storage.list("private", "photos/")} == set(keys)  # both photos are public
     assert any(k.endswith(".avif") for k in keys) and any(k.endswith(".jpg") for k in keys)
     for k in keys:
         if k.endswith(".jpg"):
@@ -205,9 +206,28 @@ def test_variants_job_strips_metadata_and_publishes_manifest(ctx, tmp_path):
     widths = sorted({int(k.split("/w")[1].split("-")[0]) for k in keys if "/w" in k})
     assert widths == [320, 640, 1080, 1600, 1800]  # never upscaled
     import json
-    manifest = json.loads(ctx.storage.get_bytes("public", "manifest/v1/archive.json"))
-    assert manifest["stats"]["total_photographs"] == 2
-    assert "original_storage_key" not in json.dumps(manifest) and "media_key" not in json.dumps(manifest)
+    index = json.loads(ctx.storage.get_bytes("public", "manifest/v1/index.json"))
+    photos = json.loads(ctx.storage.get_bytes("public", "manifest/v1/photos-2026.json"))
+    assert index["stats"]["total_photographs"] == 2 and len(photos["photos"]) == 2
+    blob = json.dumps(index) + json.dumps(photos)
+    assert "original_storage_key" not in blob and "media_key" not in blob and "originals/" not in blob
+
+
+def test_hidden_photo_variants_are_removed_from_public_bucket(ctx, tmp_path):
+    import_export(ctx.conn, ctx.storage, build_export(tmp_path / "a.zip", typo_archive(), as_zip=True))
+    drain(ctx, "t", kinds=["variants", "publish_site"])
+    pending = {"id": str(photo_by_caption(ctx.conn, "Day 288, October 25.")["id"])}
+    public_keys = {k for k, _ in ctx.storage.list("public", "photos/")}
+    assert not any(pending["id"] in k for k in public_keys)        # pending: never published
+    assert any(pending["id"] in k for k, _ in ctx.storage.list("private", "photos/"))
+    victim = {"id": str(photo_by_caption(ctx.conn, "Day 281, October 8.")["id"])}
+    assert any(victim["id"] in k for k in public_keys)
+    with ctx.conn.transaction():
+        ctx.conn.execute("update archive.photos set visibility = 'hidden' where id = %s", (victim["id"],))
+    from sfe.handlers import publish_site
+    with ctx.conn.transaction():
+        publish_site(ctx, {})
+    assert not any(victim["id"] in k for k, _ in ctx.storage.list("public", "photos/"))
 
 
 def test_job_queue_dedupe_backoff_and_dead_letter(conn):

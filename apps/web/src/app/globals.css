@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * SAME.FACE.EVERYDAY — "silver-gelatin" tokens.
+ * Graphite ground, fibre-paper type, silver secondary, rebate lines,
+ * and one accent (film edge-print amber) reserved for *today*.
+ */
+@theme {
+  --color-ground: #16181b;
+  --color-ground-raised: #1d2024;
+  --color-rebate: #2a2c30;
+  --color-paper: #e7e2d6;
+  --color-silver: #9a9890;
+  --color-dim: #6b6a66;
+  --color-edge: #e2a03f;
+  --color-alert: #e07a6b;
+  --color-ok: #8fb59a;
+
+  --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-numeral: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
+
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.45;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.6;
+  --text-lede: 1.5rem;
+  --text-lede--line-height: 1.4;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.12;
+
+  --ease-shutter: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-paper);
+    font-family: var(--font-serif);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-edge);
+    color: var(--color-ground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-edge);
+    outline-offset: 3px;
+  }
+  a {
+    color: inherit;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  img {
+    display: block;
+  }
+}
+
+@layer utilities {
+  /* Day numbers: the main typographic object. Tall, condensed, tabular. */
+  .numeral {
+    font-family: var(--font-numeral);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    letter-spacing: -0.01em;
+    line-height: 0.82;
+  }
+  .measure {
+    max-width: 38rem;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

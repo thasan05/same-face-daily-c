@@ -1,0 +1,31 @@
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/newsreader/opsz-italic.css";
+import "@fontsource/big-shoulders-display/300";
+import "@fontsource/big-shoulders-display/600";
+import "./globals.css";
+
+import type { Metadata, Viewport } from "next";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: "SAME.FACE.EVERYDAY",
+    template: "%s | SAME.FACE.EVERYDAY",
+  },
+  description:
+    "One photograph of the same face, every day since 1 January 2026. A permanent archive of a daily self-portrait project.",
+  openGraph: { siteName: "SAME.FACE.EVERYDAY", type: "website" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#16181b",
+  colorScheme: "dark",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full">{children}</body>
+    </html>
+  );
+}

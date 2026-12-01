@@ -58,10 +58,30 @@ def ping(url: str | None, result: dict) -> None:
         pass
 
 
+def measure_storage(conn, storage, now: dt.datetime | None = None) -> dict | None:
+    """Record bucket usage for the admin overview, at most once every 20 hours."""
+    now = now or dt.datetime.now(dt.UTC)
+    prev = get_settings(conn).get("storage_usage") or {}
+    if prev.get("at") and now - dt.datetime.fromisoformat(prev["at"]) < dt.timedelta(hours=20):
+        return None
+    usage = {"at": now.isoformat()}
+    for bucket in ("private", "public"):
+        objects, size = storage.usage(bucket)
+        usage[bucket] = {"objects": objects, "bytes": size}
+    conn.execute("""insert into archive.project_settings (key, value, description) values ('storage_usage', %s,
+                    'Object storage usage (measured daily by the worker).')
+                    on conflict (key) do update set value = excluded.value""", (jsonb(usage),))
+    return usage
+
+
 def run(conn, settings, storage) -> dict:
     from .notifications import notify
 
     result = check(conn, storage)
+    try:
+        measure_storage(conn, storage)
+    except Exception as e:  # noqa: BLE001 - usage is informational
+        result["problems"].append(f"could not measure storage: {e}")
     ping(settings.healthcheck_url, result)
     if not result["ok"]:
         today = dt.date.today().isoformat()

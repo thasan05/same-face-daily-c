@@ -43,3 +43,28 @@ jobs:
       - run: uv sync --extra dev --frozen
       - run: uv run ruff check src tests
       - run: uv run pytest --cov=sfe --cov-report=term-missing
+
+  web:
+    name: Website (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      SFE_PUBLIC_DIR: /tmp/empty-public
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: mkdir -p /tmp/empty-public
+      - run: pnpm exec next typegen
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm lint
+      - run: pnpm test:unit
+      - run: pnpm build
