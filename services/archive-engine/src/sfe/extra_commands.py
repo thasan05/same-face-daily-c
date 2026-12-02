@@ -98,7 +98,9 @@ def tick(ctx, *, budget_minutes: float, force_collect: bool = False, backup_afte
     step("backup", maybe_backup)
     step("health", lambda: health.run(ctx.conn, ctx.settings, ctx.storage))
     out["remaining"] = ctx.conn.execute(
-        "select count(*) as n from archive.processing_jobs where status in ('queued', 'running')").fetchone()["n"]
+        """select count(*) as n from archive.processing_jobs
+           where (status = 'queued' and run_after <= now() + interval '2 minutes')
+              or (status = 'running' and locked_until < now())""").fetchone()["n"]
     out["ok"] = all(s["ok"] for s in out["steps"].values())
     return out
 
