@@ -16,7 +16,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       className={`${overlay ? "relative border-b border-rebate lg:absolute lg:inset-x-0 lg:top-0 lg:z-30 lg:border-0" : "relative border-b border-rebate"} flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 px-5 py-4 sm:px-8`}
     >
       <Link href="/" className="numeral text-[1.65rem] font-semibold tracking-[0.02em] no-underline">
-        SAME.FACE.EVERYDAY
+        SAME.FACE.DAILY
       </Link>
       <nav aria-label="Main">
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-caption text-silver">

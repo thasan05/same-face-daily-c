@@ -1,8 +1,8 @@
-# SAME.FACE.EVERYDAY — Independent Assessment (Milestone 1)
+# SAME.FACE.DAILY — Independent Assessment (Milestone 1)
 
 Status: **for owner review, nothing implemented or deployed yet**
 Source inspected: `meta-2026-Nov-22-21-55-52-20261201T171932Z-1-001.zip` (88.8 MB, SHA-256 `fd643c22…c5a6c3`)
-Repository: `thasan05/same-face-everyday-c` (empty, no commits)
+Repository: `thasan05/same-face-daily-c` (empty, no commits)
 Date: 2 December 2026
 
 ---

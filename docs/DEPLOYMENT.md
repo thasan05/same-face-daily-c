@@ -6,7 +6,7 @@ The live setup (December 2026) costs nothing and needs no server:
 |---|---|---|
 | Website + admin | Vercel (project root `apps/web`) | Every push to `main` deploys automatically |
 | Worker | GitHub Actions, every 3 hours (`.github/workflows/worker.yml`), and back-to-back while work is queued | Uses the code on `main` at each run |
-| Database | Supabase Postgres (project `same-face-everyday`, Mumbai) | `database.yml` workflow, or Supabase's SQL editor |
+| Database | Supabase Postgres (project `same-face-daily`, Mumbai) | `database.yml` workflow, or Supabase's SQL editor |
 | Storage | Supabase Storage, buckets `sfe-private` and `sfe-public` | — |
 
 A VPS worker (below) remains supported; use it instead of GitHub Actions if runs ever need more

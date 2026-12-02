@@ -1,6 +1,6 @@
 # Website (`apps/web`)
 
-Next.js 16 museum site and owner-only admin dashboard for SAME.FACE.EVERYDAY.
+Next.js 16 museum site and owner-only admin dashboard for SAME.FACE.DAILY.
 
 - **Public pages** read only the manifest the archive engine publishes to the public bucket
   (`SFE_PUBLIC_BASE_URL`, or `SFE_PUBLIC_DIR` locally). They hold no database credentials.

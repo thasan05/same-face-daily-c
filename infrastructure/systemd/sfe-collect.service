@@ -1,5 +1,5 @@
 [Unit]
-Description=SAME.FACE.EVERYDAY: check Google Drive for new Instagram exports
+Description=SAME.FACE.DAILY: check Google Drive for new Instagram exports
 Wants=network-online.target
 After=network-online.target
 

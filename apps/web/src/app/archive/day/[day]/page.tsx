@@ -25,7 +25,7 @@ export async function generateMetadata(props: PageProps<"/archive/day/[day]">): 
   const og = pick(p.assets, 1080);
   return {
     title: `Day ${n}`,
-    description: `Day ${n} of SAME.FACE.EVERYDAY, ${formatDate(p.capture_date)}.`,
+    description: `Day ${n} of SAME.FACE.DAILY, ${formatDate(p.capture_date)}.`,
     openGraph: og ? { images: [{ url: mediaUrl(og.k), width: og.w, height: og.h }] } : undefined,
   };
 }

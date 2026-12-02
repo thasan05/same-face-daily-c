@@ -1,5 +1,5 @@
 [Unit]
-Description=SAME.FACE.EVERYDAY job worker (variants, faces, composites, films, notifications)
+Description=SAME.FACE.DAILY job worker (variants, faces, composites, films, notifications)
 Wants=network-online.target
 After=network-online.target
 

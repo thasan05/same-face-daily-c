@@ -24,12 +24,12 @@ def import_message(conn, import_id: str) -> tuple[str, str, str]:
     stats = conn.execute("select * from public_api.stats").fetchone()
     if imp["status"] == "completed":
         event = "review" if n_open else "import"
-        subject = (f"SAME.FACE.EVERYDAY: {counts.get('new', 0)} new photograph(s) imported"
+        subject = (f"SAME.FACE.DAILY: {counts.get('new', 0)} new photograph(s) imported"
                    + (f", {n_open} item(s) need review" if n_open else ""))
     elif imp["status"] == "duplicate":
-        event, subject = "import", "SAME.FACE.EVERYDAY: export already imported (no changes)"
+        event, subject = "import", "SAME.FACE.DAILY: export already imported (no changes)"
     else:
-        event, subject = "failure", f"SAME.FACE.EVERYDAY: import {imp['status'].replace('_', ' ')}"
+        event, subject = "failure", f"SAME.FACE.DAILY: import {imp['status'].replace('_', ' ')}"
     lines = [
         f"Export: {imp['source_name']} ({imp['source']})",
         f"Status: {imp['status']}",
@@ -58,5 +58,5 @@ def notify_import(ctx: JobContext, payload: dict) -> dict:
 
 @handler("notify_test")
 def notify_test(ctx: JobContext, payload: dict) -> dict:
-    return notify(ctx.conn, ctx.settings, "import", "SAME.FACE.EVERYDAY: test notification",
+    return notify(ctx.conn, ctx.settings, "import", "SAME.FACE.DAILY: test notification",
                   "This is a test message from the archive engine. Notifications are working.")

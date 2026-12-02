@@ -202,7 +202,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
     const threshold = Number(form.get("similar_hash_threshold"));
     if (!(threshold >= 0 && threshold <= 16)) throw new Error("Similarity threshold must be between 0 and 16.");
     updates.push(["similar_hash_threshold", threshold]);
-    updates.push(["site_title", String(form.get("site_title") ?? "").trim() || "SAME.FACE.EVERYDAY"]);
+    updates.push(["site_title", String(form.get("site_title") ?? "").trim() || "SAME.FACE.DAILY"]);
     updates.push(["about_text", String(form.get("about_text") ?? "")]);
     const start = String(form.get("start_date") ?? "").trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) throw new Error("Start date must look like 2026-01-01.");

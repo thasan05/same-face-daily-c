@@ -12,12 +12,12 @@ export const metadata: Metadata = {
       (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   ),
   title: {
-    default: "SAME.FACE.EVERYDAY",
-    template: "%s | SAME.FACE.EVERYDAY",
+    default: "SAME.FACE.DAILY",
+    template: "%s | SAME.FACE.DAILY",
   },
   description:
     "One photograph of the same face, every day since 1 January 2026. A permanent archive of a daily self-portrait project.",
-  openGraph: { siteName: "SAME.FACE.EVERYDAY", type: "website" },
+  openGraph: { siteName: "SAME.FACE.DAILY", type: "website" },
 };
 
 export const viewport: Viewport = {

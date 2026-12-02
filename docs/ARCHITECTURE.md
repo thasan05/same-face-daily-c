@@ -1,6 +1,6 @@
 # Architecture
 
-SAME.FACE.EVERYDAY has three moving parts and two storage places. Nothing depends on an AI
+SAME.FACE.DAILY has three moving parts and two storage places. Nothing depends on an AI
 service at runtime, and every part can be replaced without touching the others.
 
 ```

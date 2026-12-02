@@ -90,7 +90,7 @@ def run(conn, settings, storage) -> dict:
         prev = get_settings(conn).get("last_health_alert")
         signature = f"{today}:{sorted(result['problems'])}"
         if prev != signature:  # alert at most once per day per distinct problem set
-            notify(conn, settings, "failure", "SAME.FACE.EVERYDAY: attention needed",
+            notify(conn, settings, "failure", "SAME.FACE.DAILY: attention needed",
                    "The archive engine found problems:\n\n" + "\n".join(f"- {p}" for p in result["problems"]))
             conn.execute("""insert into archive.project_settings (key, value) values ('last_health_alert', %s)
                             on conflict (key) do update set value = excluded.value""", (jsonb(signature),))

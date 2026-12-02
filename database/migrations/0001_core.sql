@@ -1,4 +1,4 @@
--- SAME.FACE.EVERYDAY — core schema
+-- SAME.FACE.DAILY — core schema
 -- Plain PostgreSQL 15+. Runs on Supabase or any Postgres.
 -- Base tables live in schema "archive" (never exposed to the public).
 -- The public site reads only views in schema "public_api" (see 0002, 0003).
@@ -38,7 +38,7 @@ insert into archive.project_settings (key, value, description) values
   ('similar_hash_threshold',  '0',             'pHash distance at or below which two different files are flagged as similar.'),
   ('notifications',           '{"email": null, "telegram_chat_id": null, "on": ["import", "failure", "review"]}',
                                                'Where import reports and alerts are sent.'),
-  ('site_title',              '"SAME.FACE.EVERYDAY"', 'Public site title.'),
+  ('site_title',              '"SAME.FACE.DAILY"', 'Public site title.'),
   ('instagram_username',      '"samefacedaily"', 'Instagram account.');
 
 -- ── Imports (one row per detected export) ─────────────────────────────────────────

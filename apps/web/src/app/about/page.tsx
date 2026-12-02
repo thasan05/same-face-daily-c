@@ -20,7 +20,7 @@ export default async function AboutPage() {
             about.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)
           ) : (
             <p>
-              SAME.FACE.EVERYDAY began on {formatDate(stats.start_date)}: one self-portrait every day, posted to
+              SAME.FACE.DAILY began on {formatDate(stats.start_date)}: one self-portrait every day, posted to
               Instagram as @{stats.instagram_username} with its day number and date.
             </p>
           )}

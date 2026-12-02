@@ -1,5 +1,5 @@
 [Unit]
-Description=SAME.FACE.EVERYDAY health check and heartbeat
+Description=SAME.FACE.DAILY health check and heartbeat
 Wants=network-online.target
 After=network-online.target
 

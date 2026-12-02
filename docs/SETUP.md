@@ -1,4 +1,4 @@
-# Setting up SAME.FACE.EVERYDAY
+# Setting up SAME.FACE.DAILY
 
 This guide takes the archive from this repository to a running site. Do the steps in order; each
 takes 5–20 minutes. Nothing here needs code changes. Keep a password manager open: you will create
@@ -65,7 +65,7 @@ Vultr, Linode). Use SSH keys, not passwords. Then, on the server:
 sudo ufw allow OpenSSH && sudo ufw --force enable
 
 # install everything (safe to run again later to update)
-git clone https://github.com/thasan05/same-face-everyday-c.git /tmp/sfe
+git clone https://github.com/thasan05/same-face-daily-c.git /tmp/sfe
 sudo bash /tmp/sfe/infrastructure/deployment/install-vps.sh
 ```
 
@@ -126,7 +126,7 @@ stops, healthchecks.io e-mails you — the server cannot tell you itself that it
 1. Import the GitHub repository in Vercel. Set **Root Directory** to `apps/web`. Framework: Next.js.
 2. Environment variables (see `apps/web/.env.example`):
    - `SFE_PUBLIC_BASE_URL` and `NEXT_PUBLIC_MEDIA_BASE_URL`: the r2.dev URL
-   - `NEXT_PUBLIC_SITE_URL`: the Vercel address, e.g. `https://same-face-everyday.vercel.app`
+   - `NEXT_PUBLIC_SITE_URL`: the Vercel address, e.g. `https://same-face-daily.vercel.app`
    - `SFE_REVALIDATE_SECRET`: a long random string (also put it in the server's `sfe.env`)
    - `ADMIN_DATABASE_URL`: the **admin** login URL. Use Supabase's *Transaction pooler* (port 6543).
    - `ADMIN_SESSION_SECRET`: another long random string (at least 32 characters)

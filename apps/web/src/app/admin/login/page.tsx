@@ -8,7 +8,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-5">
       <div className="w-full max-w-sm">
-        <p className="numeral text-2xl font-semibold">SAME.FACE.EVERYDAY</p>
+        <p className="numeral text-2xl font-semibold">SAME.FACE.DAILY</p>
         <h1 className="mt-6 text-title">Archive admin</h1>
         <LoginForm />
       </div>

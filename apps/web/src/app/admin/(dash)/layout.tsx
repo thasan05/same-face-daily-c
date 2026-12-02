@@ -34,7 +34,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="min-h-screen">
       <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-rebate px-5 py-3 sm:px-8">
         <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
-          <Link href="/" className="numeral text-xl font-semibold no-underline">SAME.FACE.EVERYDAY</Link>
+          <Link href="/" className="numeral text-xl font-semibold no-underline">SAME.FACE.DAILY</Link>
           <nav aria-label="Admin">
             <ul className="flex flex-wrap gap-x-5 text-caption text-silver">
               {NAV.map((n) => (

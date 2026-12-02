@@ -45,7 +45,7 @@ const EMPTY_INDEX: ArchiveIndex = {
     total_photographs: 0,
     latest_day_number: null,
     days_documented: 0,
-    site_title: "SAME.FACE.EVERYDAY",
+    site_title: "SAME.FACE.DAILY",
     instagram_username: "samefacedaily",
   },
   years: [],

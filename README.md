@@ -1,4 +1,4 @@
-# SAME.FACE.EVERYDAY
+# SAME.FACE.DAILY
 
 A permanent, self-operating archive for the daily self-portrait project
 [@samefacedaily](https://www.instagram.com/samefacedaily/), started 1 January 2026.
@@ -41,7 +41,7 @@ Tests: 130 engine tests (real PostgreSQL, real export regression), 8 web unit te
 browser suite (plus the correction flow), CI on every push.
 
 **Deployed so far (2 December 2026):**
-- Supabase project `same-face-everyday` (Mumbai): all migrations applied, worker and admin logins,
+- Supabase project `same-face-daily` (Mumbai): all migrations applied, worker and admin logins,
   the owner's admin account, buckets `sfe-private` and `sfe-public`, an S3 access key.
 - The worker runs on GitHub Actions (`.github/workflows/worker.yml`) once the `SFE_SECRETS`
   secret exists; the website deploys on Vercel. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).

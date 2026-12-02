@@ -21,6 +21,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .. import BRAND
 from ..db import jsonb
 from ..jobs import JobContext, enqueue, handler
 from ..storage import IMMUTABLE_CACHE
@@ -230,7 +231,7 @@ def refresh_composites(ctx: JobContext, payload: dict) -> dict:
 
     ex = _existing(conn, "contact_sheet")
     for period, sel in list(by_month.items()) + list(by_year.items()):
-        ih = input_hash("contact_sheet", sel)
+        ih = input_hash("contact_sheet", sel, {"brand": BRAND})
         if ex.get(period) == ih:
             continue
         thumbs = []
@@ -245,9 +246,9 @@ def refresh_composites(ctx: JobContext, payload: dict) -> dict:
             continue
         if len(period) == 7:
             y, m = map(int, period.split("-"))
-            title, cols, tile = f"SAME.FACE.EVERYDAY  /  {calendar.month_name[m]} {y}", 7, 220
+            title, cols, tile = f"{BRAND}  /  {calendar.month_name[m]} {y}", 7, 220
         else:
-            title, cols, tile = f"SAME.FACE.EVERYDAY  /  {period}", 19, 110
+            title, cols, tile = f"{BRAND}  /  {period}", 19, 110
         sheet = C.contact_sheet(thumbs, columns=cols, tile=tile, title=title)
         save_artifact(ctx, "contact_sheet", period, sel, ih, F.encode_jpeg(sheet, 88), "jpg",
                       {"count": len(thumbs)}, sheet.shape[1], sheet.shape[0])
@@ -294,12 +295,12 @@ def render_films(ctx: JobContext, payload: dict) -> dict:
         annual = {r["period_key"]: r for r in conn.execute(
             "select period_key, storage_key, params from public_api.artifacts where kind = 'annual_composite'")}
         for year, sel in sorted(years.items()):
-            ih = input_hash("annual_film", sel, {"v": FILM.FILM_VERSION, "monthly": sorted(
+            ih = input_hash("annual_film", sel, {"v": FILM.FILM_VERSION, "brand": BRAND, "monthly": sorted(
                 k for k in monthly if k.startswith(str(year)))})
             if _existing(conn, "annual_film").get(str(year)) == ih:
                 continue
             size = 1080
-            frames = [FILM.Frame(FILM.title_card([("SAME.FACE.EVERYDAY", 64), (str(year), 120),
+            frames = [FILM.Frame(FILM.title_card([(BRAND, 64), (str(year), 120),
                                                   ("one face, every day", 30)], size), hold=60)]
             current_month = None
             for r in sel:

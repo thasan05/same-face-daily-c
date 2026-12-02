@@ -1,4 +1,4 @@
-"""Caption grammar for SAME.FACE.EVERYDAY.
+"""Caption grammar for SAME.FACE.DAILY.
 
 The project's chronology lives only in the captions, in two observed shapes:
 

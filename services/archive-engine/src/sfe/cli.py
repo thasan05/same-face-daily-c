@@ -28,7 +28,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="sfe", description="SAME.FACE.EVERYDAY archive engine")
+    p = argparse.ArgumentParser(prog="sfe", description="SAME.FACE.DAILY archive engine")
     p.add_argument("--version", action="version", version=f"sfe {__version__}")
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="command", required=True)

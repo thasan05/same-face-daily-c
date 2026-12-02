@@ -130,7 +130,7 @@ def test_contact_sheet_layout():
 def test_film_render(tmp_path):
     frames = [FILM.Frame(np.full((300, 300, 3), v, np.uint8), f"DAY {i}", "1 JANUARY 2026", 4)
               for i, v in enumerate((40, 120, 200))]
-    frames.insert(0, FILM.Frame(FILM.title_card([("SAME.FACE.EVERYDAY", 30)], 320), hold=6))
+    frames.insert(0, FILM.Frame(FILM.title_card([("SAME.FACE.DAILY", 30)], 320), hold=6))
     meta = FILM.render(frames, tmp_path / "f.mp4", size=320, crossfade=2)
     assert meta["frames"] == 6 + 3 * 4 + 3 * 2
     assert abs(FILM.probe_duration(tmp_path / "f.mp4") - meta["duration_seconds"]) < 0.2

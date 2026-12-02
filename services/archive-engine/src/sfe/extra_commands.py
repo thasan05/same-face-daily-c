@@ -130,7 +130,7 @@ def cmd_notify_test(args) -> int:
     from .notifications import notify
 
     ctx = _ctx("cli")
-    print(json.dumps(notify(ctx.conn, ctx.settings, "import", "SAME.FACE.EVERYDAY: test notification",
+    print(json.dumps(notify(ctx.conn, ctx.settings, "import", "SAME.FACE.DAILY: test notification",
                             "Notifications are working."), indent=2))
     return 0
 

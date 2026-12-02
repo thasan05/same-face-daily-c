@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install or update the SAME.FACE.EVERYDAY archive engine on a fresh Ubuntu 24.04 VPS.
+# Install or update the SAME.FACE.DAILY archive engine on a fresh Ubuntu 24.04 VPS.
 # Safe to run again: every step is idempotent. Run as root:
 #
-#   curl -fsSL https://raw.githubusercontent.com/thasan05/same-face-everyday-c/main/infrastructure/deployment/install-vps.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/thasan05/same-face-daily-c/main/infrastructure/deployment/install-vps.sh | sudo bash
 #   (or copy the file to the server and run: sudo bash install-vps.sh)
 #
 # Afterwards: edit /etc/sfe/sfe.env, put the Drive key in /etc/sfe/secrets/, then run
@@ -10,7 +10,7 @@
 #   sudo systemctl enable --now sfe-worker sfe-collect.timer sfe-health.timer sfe-backup.timer
 set -euo pipefail
 
-REPO="${SFE_REPO:-https://github.com/thasan05/same-face-everyday-c.git}"
+REPO="${SFE_REPO:-https://github.com/thasan05/same-face-daily-c.git}"
 BRANCH="${SFE_BRANCH:-main}"
 APP=/opt/sfe
 PG_MAJOR="${SFE_PG_CLIENT:-17}"   # must be >= the Supabase Postgres version for pg_dump

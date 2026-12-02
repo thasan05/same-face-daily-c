@@ -12,7 +12,7 @@ Drive scope.
 ## Create the service account (once, ~10 minutes)
 
 1. Go to <https://console.cloud.google.com/> with the Google account that owns the Drive.
-2. Create a project, e.g. `same-face-everyday`.
+2. Create a project, e.g. `same-face-daily`.
 3. **APIs & Services → Library** → search **Google Drive API** → **Enable**.
 4. **IAM & Admin → Service Accounts → Create service account**. Name: `sfe-drive-reader`.
    Skip the optional role and user steps.
@@ -20,7 +20,7 @@ Drive scope.
    like a password: it goes only to the server (`/etc/sfe/secrets/drive-service-account.json`),
    never into Git, e-mail or chat.
 6. Copy the service account's e-mail address (looks like
-   `sfe-drive-reader@same-face-everyday.iam.gserviceaccount.com`).
+   `sfe-drive-reader@same-face-daily.iam.gserviceaccount.com`).
 
 If your Google account is managed by an organisation, an administrator policy may block key
 creation; a personal Gmail account does not have that restriction.

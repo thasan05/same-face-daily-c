@@ -1,7 +1,7 @@
 [project]
 name = "sfe-archive-engine"
 version = "1.0.0"
-description = "SAME.FACE.EVERYDAY archive engine: collects Instagram exports, rebuilds chronology, preserves originals, renders derivatives."
+description = "SAME.FACE.DAILY archive engine: collects Instagram exports, rebuilds chronology, preserves originals, renders derivatives."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Proprietary" }

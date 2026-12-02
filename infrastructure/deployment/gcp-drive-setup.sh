@@ -2,7 +2,7 @@
 # Google Drive access for the GitHub Actions worker, without any key file.
 #
 # Run in Google Cloud Shell (console.cloud.google.com → the >_ icon):
-#   bash <(curl -fsSL https://raw.githubusercontent.com/thasan05/same-face-everyday-c/main/infrastructure/deployment/gcp-drive-setup.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/thasan05/same-face-daily-c/main/infrastructure/deployment/gcp-drive-setup.sh)
 #
 # It creates (or reuses) a project, enables the Drive API, creates a service account with no
 # permissions, and lets only GitHub Actions runs of this repository act as it (workload
@@ -10,14 +10,14 @@
 # service account's email, which you share the Drive folder with (Viewer).
 set -euo pipefail
 
-REPO="${REPO:-thasan05/same-face-everyday-c}"
-PROJECT="${PROJECT:-same-face-everyday-$(printf '%s' "$REPO" | sha1sum | cut -c1-6)}"
+REPO="${REPO:-thasan05/same-face-daily-c}"
+PROJECT="${PROJECT:-same-face-daily-$(printf '%s' "$REPO" | sha1sum | cut -c1-6)}"
 SA_NAME=sfe-drive-reader
 POOL=github
 PROVIDER=sfe-repo
 
 if ! gcloud projects describe "$PROJECT" >/dev/null 2>&1; then
-  gcloud projects create "$PROJECT" --name="SAME FACE EVERYDAY"
+  gcloud projects create "$PROJECT" --name="SAME FACE DAILY"
 fi
 gcloud config set project "$PROJECT" >/dev/null
 NUMBER=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
@@ -26,7 +26,7 @@ gcloud services enable drive.googleapis.com iamcredentials.googleapis.com sts.go
 
 SA="$SA_NAME@$PROJECT.iam.gserviceaccount.com"
 gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 || \
-  gcloud iam service-accounts create "$SA_NAME" --display-name="SAME.FACE.EVERYDAY Drive reader"
+  gcloud iam service-accounts create "$SA_NAME" --display-name="SAME.FACE.DAILY Drive reader"
 
 gcloud iam workload-identity-pools describe "$POOL" --location=global >/dev/null 2>&1 || \
   gcloud iam workload-identity-pools create "$POOL" --location=global --display-name="GitHub Actions"
@@ -34,7 +34,7 @@ gcloud iam workload-identity-pools describe "$POOL" --location=global >/dev/null
 gcloud iam workload-identity-pools providers describe "$PROVIDER" --location=global \
     --workload-identity-pool="$POOL" >/dev/null 2>&1 || \
   gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --location=global \
-    --workload-identity-pool="$POOL" --display-name="same-face-everyday repo" \
+    --workload-identity-pool="$POOL" --display-name="same-face-daily repo" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
     --attribute-condition="assertion.repository == '$REPO' && assertion.ref == 'refs/heads/main'"

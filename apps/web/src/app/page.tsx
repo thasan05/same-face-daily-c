@@ -42,7 +42,7 @@ export default async function Home() {
         </div>
         <div className="measure space-y-5 text-body">
           <p>
-            SAME.FACE.EVERYDAY is a daily self-portrait project. Each photograph is posted to Instagram with its day
+            SAME.FACE.DAILY is a daily self-portrait project. Each photograph is posted to Instagram with its day
             number and date, and this archive keeps them in that order, permanently, at full quality.
           </p>
           <p className="text-silver">
