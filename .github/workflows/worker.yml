@@ -21,6 +21,10 @@ on:
         description: "Check Google Drive now, ignoring the polling interval"
         type: boolean
         default: false
+      notify_test:
+        description: "Also send a test notification (e-mail/Telegram)"
+        type: boolean
+        default: false
 
 concurrency:
   group: sfe-worker
@@ -55,6 +59,11 @@ jobs:
       SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}
       GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      SFE_SMTP_HOST: ${{ vars.SFE_SMTP_HOST }}
+      SFE_SMTP_PORT: ${{ vars.SFE_SMTP_PORT }}
+      SFE_SMTP_USER: ${{ vars.SFE_SMTP_USER }}
+      SFE_SMTP_FROM: ${{ vars.SFE_SMTP_FROM }}
+      SFE_SMTP_PASSWORD: ${{ secrets.SFE_SMTP_PASSWORD }}
     steps:
       - name: Not configured yet
         if: env.CONFIGURED != 'true'
@@ -123,6 +132,12 @@ jobs:
           if [ "${{ inputs.force_collect }}" = "true" ]; then extra="--force-collect"; fi
           uv run --no-sync sfe tick --budget-minutes 18 --summary $extra 2> "$SFE_STATE_DIR/worker.log" \
             | tee "$SFE_STATE_DIR/summary.txt"
+
+      - name: Test notification
+        if: env.CONFIGURED == 'true' && inputs.notify_test
+        working-directory: services/archive-engine
+        run: |
+          uv run --no-sync sfe notify-test 2>/dev/null | python3 -c "import json,sys; r=json.load(sys.stdin); print({k: (v if k != 'error' else str(v)[:200]) for k, v in r.items()})"
 
       - name: Continue if work is left
         # A large import (hundreds of photos) takes more than one run: start the next run at once
