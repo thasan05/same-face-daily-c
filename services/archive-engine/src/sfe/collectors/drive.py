@@ -75,17 +75,20 @@ class GoogleDriveClient(DriveClient):  # pragma: no cover - needs real Google cr
     SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
     FIELDS = "id, name, mimeType, size, md5Checksum, modifiedTime"
 
-    def __init__(self, credentials_file: str, mode: str = "service_account"):
+    def __init__(self, credentials_file: str | None, mode: str = "auto"):
+        """Credentials: a service-account key, an authorized-user file, or a workload-identity
+        ("external_account") file such as the one GitHub Actions' google-github-actions/auth writes.
+        Without a file, Application Default Credentials are used."""
+        import google.auth
         from googleapiclient.discovery import build
 
-        if mode == "service_account":
-            from google.oauth2 import service_account
-            creds = service_account.Credentials.from_service_account_file(credentials_file, scopes=self.SCOPES)
-        elif mode == "oauth_user":
+        if mode == "oauth_user" and credentials_file:
             from google.oauth2.credentials import Credentials
             creds = Credentials.from_authorized_user_file(credentials_file, scopes=self.SCOPES)
+        elif credentials_file:
+            creds, _ = google.auth.load_credentials_from_file(credentials_file, scopes=self.SCOPES)
         else:
-            raise ValueError(f"unknown Drive auth mode {mode!r}")
+            creds, _ = google.auth.default(scopes=self.SCOPES)
         self.svc = build("drive", "v3", credentials=creds, cache_discovery=False)
 
     def _to(self, f: dict) -> DriveFile:

@@ -158,9 +158,12 @@ def save_artifact(ctx: JobContext, kind: str, period: str, rows: list[dict], iha
     ctype = {"jpg": "image/jpeg", "mp4": "video/mp4"}[ext]
     if not ctx.storage.exists("public", key):
         ctx.storage.put_bytes("public", key, data, content_type=ctype, cache_control=IMMUTABLE_CACHE)
-    ctx.conn.execute("""update archive.artifacts set status = 'superseded'
-                        where kind = %s and period_key = %s and status = 'ready' and input_hash <> %s""",
-                     (kind, period, ihash))
+    # Superseded outputs are rebuildable, so their files are removed to keep storage small.
+    for old in ctx.conn.execute("""update archive.artifacts set status = 'superseded'
+                                   where kind = %s and period_key = %s and status = 'ready' and input_hash <> %s
+                                   returning storage_key""", (kind, period, ihash)).fetchall():
+        if old["storage_key"] and old["storage_key"] != key:
+            ctx.storage.delete("public", old["storage_key"])
     ctx.conn.execute("""
         insert into archive.artifacts (kind, period_key, params, input_photo_ids, input_hash, width, height,
                                        duration_seconds, bytes, sha256, storage_key, is_public, pipeline_version)
@@ -232,12 +235,12 @@ def refresh_composites(ctx: JobContext, payload: dict) -> dict:
             continue
         thumbs = []
         for r in sel:
-            k = conn.execute("""select storage_key from archive.photo_assets where photo_id = %s and kind = 'display'
-                                and variant = 'w320.jpg' order by pipeline_version desc limit 1""",
-                             (r["id"],)).fetchone()
+            k = conn.execute("""select storage_key, bucket from archive.photo_assets where photo_id = %s
+                                and kind = 'display' and variant = 'w320.jpg'
+                                order by pipeline_version desc limit 1""", (r["id"],)).fetchone()
             if k is None:
                 continue
-            thumbs.append((F.decode(ctx.storage.get_bytes("private", k["storage_key"])), f"DAY {r['day_number']}"))
+            thumbs.append((F.decode(ctx.storage.get_bytes(k["bucket"], k["storage_key"])), f"DAY {r['day_number']}"))
         if not thumbs:
             continue
         if len(period) == 7:

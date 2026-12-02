@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageCms, ImageOps, features
 
-PIPELINE_VERSION = 1
-WIDTHS = (320, 640, 1080, 1600, 2400)
+PIPELINE_VERSION = 2
+WIDTHS = (320, 640, 1080, 1600)  # 1600 px covers full-screen viewing; keeps storage small
 JPEG_QUALITY = 84
 AVIF_QUALITY = 58
 _SRGB = ImageCms.createProfile("sRGB")

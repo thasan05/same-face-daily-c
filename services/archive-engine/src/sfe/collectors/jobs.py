@@ -17,9 +17,11 @@ LOCK_ID = zlib.crc32(b"sfe-collect")
 
 
 def make_client(settings) -> DriveClient:
-    if not settings.drive_credentials_file:
-        raise RuntimeError("SFE_DRIVE_CREDENTIALS_FILE is not set")
-    return GoogleDriveClient(settings.drive_credentials_file, settings.drive_auth_mode)
+    import os
+    path = settings.drive_credentials_file or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    if not path:
+        raise RuntimeError("No Google credentials: set SFE_DRIVE_CREDENTIALS_FILE (or configure workload identity)")
+    return GoogleDriveClient(path, settings.drive_auth_mode)
 
 
 def recover_stale_imports(conn: psycopg.Connection, older_than: dt.timedelta = dt.timedelta(hours=2)) -> int:

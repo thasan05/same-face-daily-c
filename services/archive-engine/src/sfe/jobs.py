@@ -124,9 +124,13 @@ def run_one(ctx: JobContext, worker: str, kinds: list[str] | None = None) -> dic
     return job
 
 
-def drain(ctx: JobContext, worker: str, max_jobs: int | None = None, kinds: list[str] | None = None) -> int:
+def drain(ctx: JobContext, worker: str, max_jobs: int | None = None, kinds: list[str] | None = None,
+          deadline: float | None = None) -> int:
+    """Run queued jobs until none are due, max_jobs is reached, or time.monotonic() passes deadline."""
     n = 0
     while max_jobs is None or n < max_jobs:
+        if deadline is not None and time.monotonic() >= deadline:
+            break
         if run_one(ctx, worker, kinds) is None:
             break
         n += 1

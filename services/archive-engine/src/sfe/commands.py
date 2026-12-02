@@ -52,7 +52,12 @@ def cmd_create_login(args) -> int:
 
     if args.role not in ("sfe_worker", "sfe_admin_web", "sfe_public_web"):
         raise SystemExit("role must be sfe_worker, sfe_admin_web or sfe_public_web")
-    password = secrets.token_urlsafe(32)
+    import os
+    password = os.environ.get(args.password_env) if args.password_env else None
+    if args.password_env and not password:
+        raise SystemExit(f"environment variable {args.password_env} is empty")
+    generated = password is None
+    password = password or secrets.token_urlsafe(32)
     with psycopg.connect(Settings.from_env().require_db(), autocommit=True) as conn:
         exists = conn.execute("select 1 from pg_roles where rolname = %s", (args.user,)).fetchone()
         verb = "alter" if exists else "create"
@@ -62,19 +67,23 @@ def cmd_create_login(args) -> int:
             *([sql.Identifier(args.role)] if verb == "create" else [])))
         if exists:
             conn.execute(sql.SQL("grant {} to {}").format(sql.Identifier(args.role), sql.Identifier(args.user)))
-    print(f"user {args.user} ({args.role}) password: {password}")
-    print("Store it in the service's secret settings now; it is not shown again.")
+    if generated:
+        print(f"user {args.user} ({args.role}) password: {password}")
+        print("Store it in the service's secret settings now; it is not shown again.")
+    else:
+        print(f"user {args.user} ({args.role}) ready (password from ${args.password_env})")
     return 0
 
 
 def cmd_create_admin(args) -> int:
     import getpass
+    import os
 
     from .config import Settings
     from .db import connect
     from .security import hash_password
-
-    pw = args.password or getpass.getpass("New admin password (min 12 chars): ")
+    pw = args.password or (os.environ.get(args.password_env) if args.password_env else None) \
+        or getpass.getpass("New admin password (min 12 chars): ")
     if len(pw) < 12:
         raise SystemExit("password must be at least 12 characters")
     with connect(Settings.from_env().require_db(), actor="cli") as conn:
@@ -162,6 +171,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     cl = dbs.add_parser("create-login", help="Create a login user for a service role")
     cl.add_argument("role")
     cl.add_argument("user")
+    cl.add_argument("--password-env", help="read the password from this environment variable (never printed)")
     cl.set_defaults(func=cmd_create_login)
 
     a = sub.add_parser("admin", help="Admin dashboard users")
@@ -169,6 +179,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     au = asub.add_parser("set-user", help="Create an admin user or reset a password")
     au.add_argument("email")
     au.add_argument("--password", help="(non-interactive; avoid on shared machines)")
+    au.add_argument("--password-env", help="read the password from this environment variable")
     au.set_defaults(func=cmd_create_admin)
 
     i = sub.add_parser("import", help="Import a local export ZIP or folder")

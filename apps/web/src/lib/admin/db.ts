@@ -13,7 +13,16 @@ function getPool(): Pool {
   if (!pool) {
     const url = process.env.ADMIN_DATABASE_URL;
     if (!url) throw new Error("ADMIN_DATABASE_URL is not set");
-    pool = new Pool({ connectionString: url, max: 4, idleTimeoutMillis: 10_000, application_name: "sfe-admin" });
+    // Hosted Postgres often signs its certificate with its own CA (Supabase does): pass that CA in
+    // ADMIN_DATABASE_CA (PEM text) so the connection is still fully verified.
+    const ca = process.env.ADMIN_DATABASE_CA?.replace(/\\n/g, "\n");
+    pool = new Pool({
+      connectionString: ca ? url.replace(/([?&])sslmode=[^&]*&?/, "$1").replace(/[?&]$/, "") : url,
+      ...(ca ? { ssl: { ca, rejectUnauthorized: true } } : {}),
+      max: 4,
+      idleTimeoutMillis: 10_000,
+      application_name: "sfe-admin",
+    });
   }
   return pool;
 }

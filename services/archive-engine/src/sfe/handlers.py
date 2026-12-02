@@ -17,33 +17,46 @@ log = logging.getLogger(__name__)
 
 @handler("variants")
 def make_photo_variants(ctx: JobContext, payload: dict) -> dict:
+    """Render display variants. They are written to the bucket the photo currently belongs in
+    (public photos straight to the public bucket, everything else privately) and exist once."""
     pid = payload["photo_id"]
-    row = ctx.conn.execute("select original_storage_key from archive.photos where id = %s", (pid,)).fetchone()
+    row = ctx.conn.execute("select original_storage_key, visibility from archive.photos where id = %s",
+                           (pid,)).fetchone()
     if row is None:
         raise LookupError(f"photo {pid} not found")
-    existing = ctx.conn.execute("""select count(*) as n from archive.photo_assets where photo_id = %s
-                                   and kind = 'display' and pipeline_version = %s""",
-                                (pid, V.PIPELINE_VERSION)).fetchone()["n"]
-    if existing and not payload.get("force"):
+    existing = ctx.conn.execute("""select variant, storage_key, bucket from archive.photo_assets
+                                   where photo_id = %s and kind = 'display'""", (pid,)).fetchall()
+    current = [e for e in existing if e["variant"]]
+    if current and not payload.get("force") and ctx.conn.execute(
+            """select 1 from archive.photo_assets where photo_id = %s and kind = 'display'
+               and pipeline_version = %s""", (pid, V.PIPELINE_VERSION)).fetchone():
         return {"skipped": "variants already exist"}
+    bucket = "public" if row["visibility"] == "public" else "private"
     original = ctx.storage.get_bytes("private", row["original_storage_key"])
     variants, lqip = V.make_variants(original)
+    new_keys = set()
     for v in variants:
         key = V.variant_key(pid, v)
-        if not ctx.storage.exists("private", key):
-            ctx.storage.put_bytes("private", key, v.data,
+        new_keys.add(key)
+        if not ctx.storage.exists(bucket, key):
+            ctx.storage.put_bytes(bucket, key, v.data, cache_control=IMMUTABLE_CACHE if bucket == "public" else None,
                                   content_type="image/jpeg" if v.format == "jpeg" else f"image/{v.format}")
+    # Replace the previous set: remove old rows and the files they pointed to.
+    for old in existing:
+        if old["storage_key"] not in new_keys:
+            ctx.storage.delete(old["bucket"], old["storage_key"])
+    ctx.conn.execute("delete from archive.photo_assets where photo_id = %s and kind = 'display'", (pid,))
+    for v in variants:
         ctx.conn.execute("""
             insert into archive.photo_assets (photo_id, kind, variant, width, height, format, bytes, sha256,
                                               bucket, storage_key, pipeline_version)
-            values (%s, 'display', %s, %s, %s, %s, %s, %s, 'private', %s, %s)
-            on conflict (photo_id, kind, variant, pipeline_version) do update
-              set storage_key = excluded.storage_key, sha256 = excluded.sha256, bytes = excluded.bytes
-        """, (pid, v.variant, v.width, v.height, v.format, len(v.data), v.sha256, key, V.PIPELINE_VERSION))
+            values (%s, 'display', %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (pid, v.variant, v.width, v.height, v.format, len(v.data), v.sha256, bucket, V.variant_key(pid, v),
+              V.PIPELINE_VERSION))
     ctx.conn.execute("update archive.photos set lqip = %s where id = %s", (lqip, pid))
     enqueue(ctx.conn, "publish_site", {}, dedupe_key="publish_site", priority=150,
             run_after=dt.datetime.now(dt.UTC) + dt.timedelta(seconds=30))
-    return {"variants": len(variants)}
+    return {"variants": len(variants), "bucket": bucket}
 
 
 @handler("reanalyze")
@@ -122,17 +135,28 @@ def build_manifest(conn) -> dict[str, dict]:
 
 
 def sync_public_variants(conn, storage) -> dict:
-    """Mirror display variants of public photos into the public bucket; remove everything else."""
+    """Move display variants of public photographs into the public bucket and everything else out
+    of it. Each file exists in exactly one bucket (photo_assets.bucket records which)."""
     wanted = {r["storage_key"] for r in conn.execute("select storage_key from public_api.photo_assets")}
-    present = {k for k, _ in storage.list("public", "photos/")}
-    copied = removed = 0
-    for key in sorted(wanted - present):
-        storage.put_bytes("public", key, storage.get_bytes("private", key), cache_control=IMMUTABLE_CACHE)
-        copied += 1
-    for key in sorted(present - wanted):
-        storage.delete("public", key)
-        removed += 1
-    return {"copied": copied, "removed": removed, "public_variants": len(wanted)}
+    rows = conn.execute("select id, storage_key, bucket from archive.photo_assets where kind = 'display'").fetchall()
+    published = withdrawn = 0
+    for r in rows:
+        should = "public" if r["storage_key"] in wanted else "private"
+        if r["bucket"] == should:
+            continue
+        storage.move(r["bucket"], should, r["storage_key"],
+                     cache_control=IMMUTABLE_CACHE if should == "public" else None)
+        conn.execute("update archive.photo_assets set bucket = %s where id = %s", (should, r["id"]))
+        if should == "public":
+            published += 1
+        else:
+            withdrawn += 1
+    known = {r["storage_key"] for r in rows}
+    strays = [k for k, _ in storage.list("public", "photos/") if k not in known]
+    for k in strays:  # files no database row points to (e.g. superseded variants)
+        storage.delete("public", k)
+    return {"published": published, "withdrawn": withdrawn, "strays_removed": len(strays),
+            "public_variants": len(wanted)}
 
 
 @handler("publish_site")

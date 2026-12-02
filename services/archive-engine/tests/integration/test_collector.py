@@ -190,3 +190,31 @@ def test_health_reports_problems(conn, storage):
     r = check(conn, storage)
     assert not r["ok"]
     assert any("worker" in p for p in r["problems"]) and any("backup" in p for p in r["problems"])
+
+
+def test_tick_runs_every_step_and_isolates_failures(ctx, monkeypatch):
+    import sfe.backup
+    from sfe import health
+    from sfe.extra_commands import tick
+    from sfe.jobs import enqueue
+
+    calls = []
+    monkeypatch.setattr(sfe.backup, "run_backup", lambda *a, **k: calls.append("backup") or {"key": "k"})
+    monkeypatch.setattr(health, "run", lambda conn, s, st: {"ok": True})
+    monkeypatch.setattr(cjobs, "run_collect", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("drive down")))
+    with ctx.conn.transaction():
+        enqueue(ctx.conn, "no_such_kind", {})
+    out = tick(ctx, budget_minutes=5)
+    assert out["steps"]["collect"] == {"ok": False, "error": "RuntimeError: drive down"}
+    assert out["steps"]["jobs"]["ok"] and out["steps"]["jobs"]["result"]["processed"] == 1
+    assert out["steps"]["backup"]["ok"] and calls == ["backup"]
+    assert out["steps"]["health"]["ok"] and out["ok"] is False
+    assert ctx.conn.execute("select count(*) as n from archive.worker_heartbeats").fetchone()["n"] == 1
+
+    # a backup that succeeded recently is not repeated; a zero budget processes nothing
+    with ctx.conn.transaction():
+        ctx.conn.execute("insert into archive.backups (kind, status, finished_at) "
+                         "values ('database', 'succeeded', now())")
+    out = tick(ctx, budget_minutes=0, collect=False)
+    assert "skipped" in out["steps"]["backup"]["result"] and calls == ["backup"]
+    assert out["steps"]["jobs"]["result"]["processed"] == 0 and out["ok"] is True

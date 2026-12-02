@@ -52,7 +52,7 @@ class Settings:
     site_revalidate_url: str | None
     revalidate_secret: str | None
     backup_age_recipient: str | None
-    worker_name: str = field(default_factory=lambda: os.uname().nodename)
+    worker_name: str = field(default_factory=lambda: os.environ.get("SFE_WORKER_NAME") or os.uname().nodename)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -70,7 +70,7 @@ class Settings:
             bucket_public=_env("SFE_BUCKET_PUBLIC", "sfe-public") or "sfe-public",
             public_media_base_url=_env("SFE_PUBLIC_MEDIA_BASE_URL"),
             drive_credentials_file=_env("SFE_DRIVE_CREDENTIALS_FILE"),
-            drive_auth_mode=_env("SFE_DRIVE_AUTH_MODE", "service_account") or "service_account",
+            drive_auth_mode=_env("SFE_DRIVE_AUTH_MODE", "auto") or "auto",
             smtp_host=_env("SFE_SMTP_HOST"),
             smtp_port=int(_env("SFE_SMTP_PORT", "587") or 587),
             smtp_user=_env("SFE_SMTP_USER"),

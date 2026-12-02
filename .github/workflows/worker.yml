@@ -1,0 +1,119 @@
+name: Archive worker
+
+# The archive engine's scheduled runner. Every 15 minutes it checks Google Drive for a new
+# Instagram export (at the interval set in the admin), processes queued jobs, takes the daily
+# encrypted database backup, and reports health.
+#
+# This repository is public, so its Actions logs are public: the worker prints only step
+# outcomes and counts (`sfe tick --summary`); detailed logs stay on the runner and are discarded.
+# Errors are also recorded in the database and shown in the admin.
+#
+# Everything is skipped until the secrets exist (see docs/DEPLOYMENT.md, "GitHub Actions mode").
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_collect:
+        description: "Check Google Drive now, ignoring the polling interval"
+        type: boolean
+        default: false
+
+concurrency:
+  group: sfe-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write      # keep this schedule from being disabled after 60 days without commits
+  id-token: write     # Google workload identity federation (no key files)
+
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:            # scratch server for the monthly restore drill only
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: drill
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CONFIGURED: ${{ secrets.SFE_DATABASE_URL != '' }}
+      SFE_DATABASE_URL: ${{ secrets.SFE_DATABASE_URL }}
+      SFE_STORAGE_BACKEND: s3
+      SFE_S3_ENDPOINT: ${{ vars.SFE_S3_ENDPOINT }}
+      SFE_S3_REGION: ${{ vars.SFE_S3_REGION }}
+      SFE_S3_ACCESS_KEY_ID: ${{ secrets.SFE_S3_ACCESS_KEY_ID }}
+      SFE_S3_SECRET_ACCESS_KEY: ${{ secrets.SFE_S3_SECRET_ACCESS_KEY }}
+      SFE_PUBLIC_MEDIA_BASE_URL: ${{ vars.SFE_PUBLIC_MEDIA_BASE_URL }}
+      SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}
+      SFE_REVALIDATE_SECRET: ${{ secrets.SFE_REVALIDATE_SECRET }}
+      SFE_BACKUP_AGE_RECIPIENT: ${{ vars.SFE_BACKUP_AGE_RECIPIENT }}
+      SFE_HEALTHCHECK_URL: ${{ secrets.SFE_HEALTHCHECK_URL }}
+      SFE_SMTP_HOST: ${{ vars.SFE_SMTP_HOST }}
+      SFE_SMTP_PORT: ${{ vars.SFE_SMTP_PORT }}
+      SFE_SMTP_USER: ${{ vars.SFE_SMTP_USER }}
+      SFE_SMTP_PASSWORD: ${{ secrets.SFE_SMTP_PASSWORD }}
+      SFE_SMTP_FROM: ${{ vars.SFE_SMTP_FROM }}
+      SFE_TELEGRAM_BOT_TOKEN: ${{ secrets.SFE_TELEGRAM_BOT_TOKEN }}
+      SFE_RESTORE_TEST_URL: postgresql://postgres:drill@localhost:5432/postgres
+      SFE_HEARTBEAT_MAX_MINUTES: "40"
+      SFE_WORKER_NAME: github-actions
+      SFE_STATE_DIR: ${{ runner.temp }}/sfe
+    steps:
+      - name: Not configured yet
+        if: env.CONFIGURED != 'true'
+        run: echo "SFE_DATABASE_URL secret is missing; nothing to do."
+
+      - uses: actions/checkout@v4
+        if: env.CONFIGURED == 'true'
+
+      - name: Keep the schedule enabled
+        if: env.CONFIGURED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/worker.yml/enable" || true
+
+      - name: Google sign-in (workload identity)
+        if: env.CONFIGURED == 'true' && vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: System tools (FFmpeg, age, pg_dump 17)
+        if: env.CONFIGURED == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg age postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - uses: astral-sh/setup-uv@v5
+        if: env.CONFIGURED == 'true'
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: services/archive-engine/uv.lock
+
+      - name: Install the archive engine
+        if: env.CONFIGURED == 'true'
+        working-directory: services/archive-engine
+        run: uv sync --frozen --no-dev -q
+
+      - name: Run
+        if: env.CONFIGURED == 'true'
+        working-directory: services/archive-engine
+        run: |
+          mkdir -p "$SFE_STATE_DIR"
+          extra=""
+          if [ "${{ inputs.force_collect }}" = "true" ]; then extra="--force-collect"; fi
+          uv run --no-sync sfe tick --budget-minutes 18 --summary $extra 2> "$SFE_STATE_DIR/worker.log"

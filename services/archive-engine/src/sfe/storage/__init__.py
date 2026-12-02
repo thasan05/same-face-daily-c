@@ -53,6 +53,13 @@ class Storage(ABC):
     @abstractmethod
     def delete(self, bucket: str, key: str) -> None: ...
 
+    def move(self, src_bucket: str, dst_bucket: str, key: str, *, cache_control: str | None = None) -> None:
+        """Copy an object to the other bucket (same key) and remove the original."""
+        if not self.exists(dst_bucket, key):
+            self.put_bytes(dst_bucket, key, self.get_bytes(src_bucket, key), cache_control=cache_control,
+                           content_type=_guess_type(key))
+        self.delete(src_bucket, key)
+
     def put_immutable(self, bucket: str, key: str, data: bytes, **kw) -> bool:
         """Write once. Returns True if written, False if an identical object already exists."""
         if self.exists(bucket, key):
@@ -148,10 +155,15 @@ class S3Storage(Storage):
         import boto3
         from botocore.config import Config
 
+        # Path-style addressing and "checksum only when required" keep this compatible with
+        # S3-compatible services (Supabase Storage, Cloudflare R2, MinIO), not only AWS.
         client = boto3.client(
             "s3", endpoint_url=s.s3_endpoint, region_name=s.s3_region,
             aws_access_key_id=s.s3_access_key_id, aws_secret_access_key=s.s3_secret_access_key,
-            config=Config(retries={"max_attempts": 8, "mode": "adaptive"}, signature_version="s3v4"),
+            config=Config(retries={"max_attempts": 8, "mode": "adaptive"}, signature_version="s3v4",
+                          s3={"addressing_style": "path"},
+                          request_checksum_calculation="when_required",
+                          response_checksum_validation="when_required"),
         )
         return cls(client, {"private": s.bucket_private, "public": s.bucket_public})
 
@@ -174,9 +186,7 @@ class S3Storage(Storage):
     def put_bytes(self, bucket, key, data, *, content_type=None, cache_control=None, overwrite=False):
         if not overwrite and self.exists(bucket, key):
             raise ImmutableObjectError(f"{bucket}/{key} exists")
-        import base64
-        md5 = base64.b64encode(hashlib.md5(data, usedforsecurity=False).digest()).decode()
-        self.s3.put_object(Bucket=self.names[bucket], Key=key, Body=data, ContentMD5=md5,
+        self.s3.put_object(Bucket=self.names[bucket], Key=key, Body=data,
                            **self._extra(key, content_type, cache_control))
 
     def put_file(self, bucket, key, path, *, content_type=None, cache_control=None, overwrite=False):

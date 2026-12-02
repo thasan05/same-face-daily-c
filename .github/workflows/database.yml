@@ -1,0 +1,68 @@
+name: Database setup
+
+# Applies migrations and (re)creates the restricted logins the worker and the admin use.
+# Runs by hand, and automatically when a migration is added on main.
+# Needs SFE_OWNER_DATABASE_URL (the database owner, e.g. Supabase's "postgres" user via the
+# session pooler). The login passwords come from secrets and are never printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      logins:
+        description: "Also (re)set the worker/admin database logins and the admin user"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["database/migrations/**"]
+
+concurrency:
+  group: sfe-worker      # never migrate while the worker is running
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CONFIGURED: ${{ secrets.SFE_OWNER_DATABASE_URL != '' }}
+      SFE_DATABASE_URL: ${{ secrets.SFE_OWNER_DATABASE_URL }}
+    defaults:
+      run:
+        working-directory: services/archive-engine
+    steps:
+      - name: Not configured yet
+        if: env.CONFIGURED != 'true'
+        working-directory: .
+        run: echo "SFE_OWNER_DATABASE_URL secret is missing; nothing to do."
+      - uses: actions/checkout@v4
+        if: env.CONFIGURED == 'true'
+      - uses: astral-sh/setup-uv@v5
+        if: env.CONFIGURED == 'true'
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: services/archive-engine/uv.lock
+      - if: env.CONFIGURED == 'true'
+        run: uv sync --frozen -q
+      - name: Migrate
+        if: env.CONFIGURED == 'true'
+        run: uv run --no-sync sfe migrate 2>/dev/null
+      - name: Database logins
+        if: env.CONFIGURED == 'true' && github.event_name == 'workflow_dispatch' && inputs.logins
+        env:
+          WORKER_PW: ${{ secrets.SFE_WORKER_DB_PASSWORD }}
+          ADMIN_PW: ${{ secrets.SFE_ADMIN_DB_PASSWORD }}
+        run: |
+          if [ -n "$WORKER_PW" ]; then uv run --no-sync sfe db create-login sfe_worker sfe_worker_login --password-env WORKER_PW; fi
+          if [ -n "$ADMIN_PW" ]; then uv run --no-sync sfe db create-login sfe_admin_web sfe_admin_login --password-env ADMIN_PW; fi
+      - name: Admin user
+        if: env.CONFIGURED == 'true' && github.event_name == 'workflow_dispatch' && inputs.logins && vars.SFE_ADMIN_EMAIL != ''
+        env:
+          ADMIN_EMAIL: ${{ vars.SFE_ADMIN_EMAIL }}
+          ADMIN_USER_PW: ${{ secrets.SFE_ADMIN_USER_PASSWORD }}
+        run: |
+          if [ -n "$ADMIN_USER_PW" ]; then uv run --no-sync sfe admin set-user "$ADMIN_EMAIL" --password-env ADMIN_USER_PW; fi

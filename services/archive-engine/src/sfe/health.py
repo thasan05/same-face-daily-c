@@ -18,10 +18,12 @@ def check(conn, storage) -> dict:
     s = get_settings(conn)
     interval = float(s.get("poll_interval_hours") or 6)
 
+    import os
+    limit = int(os.environ.get("SFE_HEARTBEAT_MAX_MINUTES", "10"))  # scheduled (GitHub Actions) mode uses ~40
     hb = conn.execute("select worker, last_seen from archive.worker_heartbeats order by last_seen desc limit 1"
                       ).fetchone()
-    if hb is None or now - hb["last_seen"] > dt.timedelta(minutes=10):
-        problems.append("job worker has not reported in the last 10 minutes")
+    if hb is None or now - hb["last_seen"] > dt.timedelta(minutes=limit):
+        problems.append(f"job worker has not reported in the last {limit} minutes")
     dead = conn.execute("select count(*) from archive.processing_jobs where status = 'dead'").fetchone()["count"]
     if dead:
         problems.append(f"{dead} job(s) failed permanently (see Admin → Processing)")

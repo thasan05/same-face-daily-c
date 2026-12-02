@@ -198,13 +198,13 @@ def test_variants_job_strips_metadata_and_publishes_manifest(ctx, tmp_path):
     n = drain(ctx, "t", kinds=["variants", "publish_site"])
     assert n == 3
     keys = [k for k, _ in ctx.storage.list("public", "photos/")]
-    assert {k for k, _ in ctx.storage.list("private", "photos/")} == set(keys)  # both photos are public
+    assert ctx.storage.list("private", "photos/") == []  # both photos are public: each file exists once
     assert any(k.endswith(".avif") for k in keys) and any(k.endswith(".jpg") for k in keys)
     for k in keys:
         if k.endswith(".jpg"):
             assert len(Image.open(io.BytesIO(ctx.storage.get_bytes("public", k))).getexif()) == 0
     widths = sorted({int(k.split("/w")[1].split("-")[0]) for k in keys if "/w" in k})
-    assert widths == [320, 640, 1080, 1600, 1800]  # never upscaled
+    assert widths == [320, 640, 1080, 1600]  # capped at 1600, never upscaled
     import json
     index = json.loads(ctx.storage.get_bytes("public", "manifest/v1/index.json"))
     photos = json.loads(ctx.storage.get_bytes("public", "manifest/v1/photos-2026.json"))
@@ -228,6 +228,16 @@ def test_hidden_photo_variants_are_removed_from_public_bucket(ctx, tmp_path):
     with ctx.conn.transaction():
         publish_site(ctx, {})
     assert not any(victim["id"] in k for k, _ in ctx.storage.list("public", "photos/"))
+    assert any(victim["id"] in k for k, _ in ctx.storage.list("private", "photos/"))  # moved back, not lost
+    buckets = {r["bucket"] for r in ctx.conn.execute(
+        "select bucket from archive.photo_assets where photo_id = %s", (victim["id"],))}
+    assert buckets == {"private"}
+    # approving it again moves the same files back to the public bucket
+    with ctx.conn.transaction():
+        ctx.conn.execute("update archive.photos set visibility = 'public' where id = %s", (victim["id"],))
+        publish_site(ctx, {})
+    assert any(victim["id"] in k for k, _ in ctx.storage.list("public", "photos/"))
+    assert not any(victim["id"] in k for k, _ in ctx.storage.list("private", "photos/"))
 
 
 def test_job_queue_dedupe_backoff_and_dead_letter(conn):
