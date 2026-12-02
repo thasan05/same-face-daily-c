@@ -1,20 +1,20 @@
 name: Archive worker
 
-# The archive engine's scheduled runner. Every 3 hours it checks Google Drive for a new
-# Instagram export (at the interval set in the admin), processes queued jobs, takes the daily
-# encrypted database backup, and reports health.
+# The archive engine's scheduled runner. Every 3 hours it checks Google Drive for a new 
+# Instagram export (at the interval set in the admin), processes queued jobs, takes the daily 
+# encrypted database backup, and reports health. 
 #
-# This repository is public, so its Actions logs are public: the worker prints only step
-# outcomes and counts (`sfe tick --summary`); detailed logs stay on the runner and are discarded.
-# Errors are also recorded in the database and shown in the admin.
+# This repository is public, so its Actions logs are public: the worker prints only step 
+# outcomes and counts (`sfe tick --summary`); detailed logs stay on the runner and are discarded. 
+# Errors are also recorded in the database and shown in the admin. 
 #
-# Everything is skipped until the SFE_SECRETS secret exists (docs/DEPLOYMENT.md, "GitHub Actions mode").
+# Everything is skipped until the SFE_SECRETS secret exists (docs/DEPLOYMENT.md, "GitHub Actions mode"). 
 
-# GitHub attributes a schedule to the account that last changed it: commits that change the
-# cron line must be authored by the repository owner's GitHub account, or the schedule may not run.
+# GitHub attributes a schedule to the account that last changed it: commits that change the 
+# cron line must be authored by the repository owner's GitHub account, or the schedule may not run. 
 on:
   schedule:
-    - cron: "7 */3 * * *"        # every 3 hours (Instagram exports arrive monthly)
+    - cron: "7 */3 * * *"        # every 3 hours (Instagram exports arrive monthly) 
   workflow_dispatch:
     inputs:
       force_collect:
@@ -32,15 +32,15 @@ concurrency:
 
 permissions:
   contents: read
-  actions: write      # keep this schedule from being disabled after 60 days without commits
-  id-token: write     # Google workload identity federation (no key files)
+  actions: write      # keep this schedule from being disabled after 60 days without commits 
+  id-token: write     # Google workload identity federation (no key files) 
 
 jobs:
   tick:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60   # a first, full-size import over a long round trip can take ~20 min
+    timeout-minutes: 60   # a first, full-size import over a long round trip can take ~20 min 
     services:
-      postgres:            # scratch server for the monthly restore drill only
+      postgres:            # scratch server for the monthly restore drill only 
         image: postgres:17
         env:
           POSTGRES_PASSWORD: drill
@@ -49,14 +49,14 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # All settings come from ONE secret, SFE_SECRETS: lines of NAME=value (see docs/DEPLOYMENT.md).
+      # All settings come from ONE secret, SFE_SECRETS: lines of NAME=value (see docs/DEPLOYMENT.md). 
       CONFIGURED: ${{ secrets.SFE_SECRETS != '' }}
       SFE_STORAGE_BACKEND: s3
       SFE_RESTORE_TEST_URL: postgresql://postgres:drill@localhost:5432/postgres
-      SFE_HEARTBEAT_MAX_MINUTES: "200"   # 3-hour schedule plus slack
+      SFE_HEARTBEAT_MAX_MINUTES: "200"   # 3-hour schedule plus slack 
       SFE_WORKER_NAME: github-actions
-      # Non-secret settings may also be Actions *variables* (a value in SFE_SECRETS wins):
-      # SFE_SITE_URL is the site's address; SFE_SITE_REVALIDATE_URL is the older, full-URL form.
+      # Non-secret settings may also be Actions *variables* (a value in SFE_SECRETS wins): 
+      # SFE_SITE_URL is the site's address; SFE_SITE_REVALIDATE_URL is the older, full-URL form. 
       SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_URL != '' && format('{0}/api/revalidate', vars.SFE_SITE_URL) || vars.SFE_SITE_REVALIDATE_URL }}
       GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
