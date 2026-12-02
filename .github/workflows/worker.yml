@@ -10,6 +10,8 @@ name: Archive worker
 #
 # Everything is skipped until the SFE_SECRETS secret exists (docs/DEPLOYMENT.md, "GitHub Actions mode").
 
+# GitHub attributes a schedule to the account that last changed it: commits that change the
+# cron line must be authored by the repository owner's GitHub account, or the schedule may not run.
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
