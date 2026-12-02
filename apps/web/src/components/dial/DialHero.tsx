@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { TodayCount } from "@/components/TodayCount";
 import { formatDate, mediaUrl } from "@/lib/media";
 import type { Frame } from "@/lib/strip";
 
@@ -58,6 +59,10 @@ export function DialHero({ frames: all, currentDay, startDate }: Props) {
 
   // Today, in the same year: where the archive will be once the next export arrives.
   const startYear = Number(startDate.slice(0, 4));
+  const [sy, sm, sd] = startDate.split("-").map(Number);
+  const startLabel = new Date(Date.UTC(sy, sm - 1, sd)).toLocaleDateString("en-US", {
+    month: "short", day: "2-digit", year: "numeric", timeZone: "UTC",
+  });
   const todaySlot = startYear === year ? currentDay - 1 : null;
 
   // Show the face: 384px while scrubbing, 768px once the pointer rests. Keep the previous face
@@ -246,7 +251,16 @@ export function DialHero({ frames: all, currentDay, startDate }: Props) {
 
         {/* The day */}
         <div className="relative">
-          <p className="text-caption tracking-wide text-silver">Day</p>
+          <p className="text-lede text-paper">
+            {startLabel} <span className="text-dim">&ndash;</span> today
+          </p>
+          <p className="mt-1 text-silver">
+            <span className="numeral text-[1.6rem] font-light text-edge">
+              <TodayCount startDate={startDate} fallback={currentDay} />
+            </span>{" "}
+            days and counting
+          </p>
+          <p className="mt-12 text-caption tracking-wide text-silver">Day</p>
           <h1 className="sr-only">SAME.FACE.DAILY, day {frame.d}</h1>
           <p aria-hidden className="numeral -ml-[0.04em] text-[34vw] font-light leading-[0.8] text-paper sm:text-[12rem] lg:text-[clamp(10rem,17vw,19rem)]">
             {frame.d}
@@ -254,7 +268,6 @@ export function DialHero({ frames: all, currentDay, startDate }: Props) {
           <Segments text={imprintText(frame.date)} className="imprint mt-6 block text-[2.4rem] sm:text-[3rem]" title={formatDate(frame.date)} />
           <p className="mt-6 text-silver">
             {formatDate(frame.date)}
-            <span className="text-dim"> / one face, every day since 1 January {startYear}</span>
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-body">
             <Link href={`/archive/day/${frame.d}`} className="rounded-full border border-edge/70 px-5 py-2 text-edge no-underline transition-colors hover:bg-edge hover:text-ground">
