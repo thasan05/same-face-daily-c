@@ -60,6 +60,14 @@ await check("archive: viewer opens, steps with arrows, closes with Escape", asyn
   await dialog.waitFor({ state: "detached" });
 });
 
+await check("archive: newest photographs come first", async () => {
+  await page.goto(`${BASE}/archive`, { waitUntil: "networkidle" });
+  const labels = await page.getByRole("button", { name: /^Day \d+,/ }).evaluateAll((els) =>
+    els.slice(0, 40).map((e) => Number(e.getAttribute("aria-label").match(/^Day (\d+)/)[1])));
+  assert.ok(labels.length > 1);
+  for (let i = 1; i < labels.length; i++) assert.ok(labels[i] <= labels[i - 1], `day ${labels[i]} after ${labels[i - 1]}`);
+});
+
 await check("archive: calendar shows exactly the month's photographs and marks the rest", async () => {
   await page.goto(`${BASE}/archive?y=2026&m=10&view=calendar`, { waitUntil: "networkidle" });
   const reported = Number((await page.getByText(/photographs in October 2026/).innerText()).match(/^(\d+)/)[1]);
@@ -76,7 +84,9 @@ await check("compare: zoom and layout are written to a shareable URL", async () 
   await page.waitForFunction(() => location.search.includes("mode=slider") && location.search.includes("z="));
   const url = page.url();
   const fresh = await ctx.newPage();
-  await fresh.goto(url, { waitUntil: "networkidle" });
+  // A second tab's link prefetches never let the network go idle, so wait for the page itself.
+  await fresh.goto(url, { waitUntil: "load" });
+  await fresh.getByRole("button", { name: "Slider" }).waitFor();
   assert.equal(await fresh.getByRole("button", { name: "Slider" }).getAttribute("aria-pressed"), "true");
   assert.match(await fresh.locator("span.numeral.w-10").innerText(), /1\.4×/);
   await fresh.close();

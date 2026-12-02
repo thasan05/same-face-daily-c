@@ -17,7 +17,7 @@ export default async function ArchivePage() {
       <div className="px-5 pb-6 pt-12 sm:px-8">
         <h1 className="text-title">Archive</h1>
         <p className="measure mt-3 text-silver">
-          Every photograph in the order of its day number. Empty calendar squares are days not yet in the archive.
+          Every photograph, newest first. Empty calendar squares are days not yet in the archive.
         </p>
       </div>
       <Suspense fallback={<p className="px-5 text-silver sm:px-8">Loading the archive…</p>}>

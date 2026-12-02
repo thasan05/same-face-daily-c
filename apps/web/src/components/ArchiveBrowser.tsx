@@ -15,7 +15,10 @@ export function ArchiveBrowser({ frames, startDate }: { frames: Frame[]; startDa
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const years = useMemo(() => [...new Set(frames.map((f) => Number(f.date.slice(0, 4))))], [frames]);
+  const years = useMemo(
+    () => [...new Set(frames.map((f) => Number(f.date.slice(0, 4))))].sort((a, b) => b - a),
+    [frames],
+  );
   const y = Number(params.get("y")) || null;
   const m = Number(params.get("m")) || null;
   const view: View = params.get("view") === "calendar" ? "calendar" : "grid";
@@ -39,9 +42,12 @@ export function ArchiveBrowser({ frames, startDate }: { frames: Frame[]; startDa
       (!m || Number(f.date.slice(5, 7)) === m)),
     [frames, y, m],
   );
+  // Newest first: latest month at the top, latest day first within each month.
+  // `visible` stays in day order so the viewer's arrows still step forward in time.
   const months = useMemo(() => {
     const groups = new Map<string, Frame[]>();
-    for (const f of visible) {
+    for (let i = visible.length - 1; i >= 0; i--) {
+      const f = visible[i];
       const key = f.date.slice(0, 7);
       groups.set(key, [...(groups.get(key) ?? []), f]);
     }
@@ -108,7 +114,7 @@ export function ArchiveBrowser({ frames, startDate }: { frames: Frame[]; startDa
           <section key={key} aria-labelledby={`m-${key}`} className="px-5 pt-10 sm:px-8">
             <h2 id={`m-${key}`} className="flex items-baseline gap-4 border-b border-rebate pb-2">
               <span className="text-lede">{monthName(mm)} {yy}</span>
-              <span className="numeral text-xl text-silver">{list[0].d}–{list.at(-1)!.d}</span>
+              <span className="numeral text-xl text-silver">{list.at(-1)!.d}–{list[0].d}</span>
             </h2>
             {view === "grid" ? (
               <ol className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-5 md:grid-cols-7 xl:grid-cols-10">
@@ -145,7 +151,7 @@ function MonthCalendar({ year, month, list, startDate, onOpen }: {
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const offset = (first.getUTCDay() + 6) % 7;
   const byDate = new Map<string, Frame>();
-  for (const f of list) if (!byDate.has(f.date)) byDate.set(f.date, f);
+  for (const f of [...list].reverse()) if (!byDate.has(f.date)) byDate.set(f.date, f);
   const start = new Date(`${startDate}T00:00:00Z`);
   const cells = [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   return (

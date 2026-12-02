@@ -176,7 +176,6 @@ export function DialHero({ frames: all, currentDay, startDate }: Props) {
   const [sx2, sy2] = polar(R_OUT + 26, selSlot + 0.5, n);
   const [dx, dy] = polar(R_OUT + 46, selSlot + 0.5, n);
   const [tx, ty] = todaySlot !== null ? polar(R_OUT + 46, todaySlot + 0.5, n) : [0, 0];
-  const daysLeft = todaySlot !== null ? n - 1 - todaySlot : 0;
 
   return (
     <section aria-label="The year so far" className="relative overflow-hidden">
@@ -252,25 +251,19 @@ export function DialHero({ frames: all, currentDay, startDate }: Props) {
           <p aria-hidden className="numeral -ml-[0.04em] text-[34vw] font-light leading-[0.8] text-paper sm:text-[12rem] lg:text-[clamp(10rem,17vw,19rem)]">
             {frame.d}
           </p>
-          <div className="mt-6 flex items-center gap-5">
-            <Segments text={imprintText(frame.date)} className="imprint text-[2.4rem] sm:text-[3rem]" title={formatDate(frame.date)} />
-          </div>
-          <p className="mt-6 text-lede text-paper">{formatDate(frame.date)}</p>
-          <p className="measure mt-3 text-silver">
-            One photograph of the same face, every day since 1 January {startYear}.{" "}
-            {todaySlot !== null && daysLeft > 0 ? `Today is day ${currentDay}; ${daysLeft} days of ${year} remain.` : ""}
+          <Segments text={imprintText(frame.date)} className="imprint mt-6 block text-[2.4rem] sm:text-[3rem]" title={formatDate(frame.date)} />
+          <p className="mt-6 text-silver">
+            {formatDate(frame.date)}
+            <span className="text-dim"> / one face, every day since 1 January {startYear}</span>
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 text-body">
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-body">
             <Link href={`/archive/day/${frame.d}`} className="rounded-full border border-edge/70 px-5 py-2 text-edge no-underline transition-colors hover:bg-edge hover:text-ground">
               Open day {frame.d}
             </Link>
-            <Link href={`/compare?a=1&b=${frame.d}`} className="text-silver underline decoration-rebate underline-offset-4 hover:text-paper">
-              Day 1 beside day {frame.d}
+            <Link href={`/compare?a=1&b=${frame.d}`} className="text-silver no-underline hover:text-paper">
+              Compare with day 1
             </Link>
           </div>
-          <p className="mt-10 hidden text-caption text-dim lg:block">
-            Move the pointer around the dial to travel through the year. The eyes stay where they are; everything else changes.
-          </p>
         </div>
       </div>
     </section>

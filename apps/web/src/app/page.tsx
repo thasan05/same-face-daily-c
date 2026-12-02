@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { DialHero } from "@/components/dial/DialHero";
 import { Print } from "@/components/dial/Print";
-import { ShirtRibbon } from "@/components/dial/ShirtRibbon";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { getAllPhotos, getIndex } from "@/lib/archive";
 import { formatDate, mediaUrl, monthName } from "@/lib/media";
@@ -19,7 +18,6 @@ export default async function Home() {
   const monthly = index.artifacts
     .filter((a) => a.kind === "monthly_composite")
     .sort((a, b) => a.period_key.localeCompare(b.period_key));
-  const months = [...new Set(photos.map((p) => p.capture_date.slice(0, 7)))].sort().reverse();
 
   if (frames.length === 0) {
     return (
@@ -35,67 +33,17 @@ export default async function Home() {
     );
   }
 
-  const year = Number(frames.at(-1)!.date.slice(0, 4));
-  const startYear = Number(stats.start_date.slice(0, 4));
-  const yearDays = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
-  const todayDay = year === startYear ? stats.current_day_number : null;
 
   return (
     <main>
       <SiteHeader overlay />
       <DialHero frames={frames} currentDay={stats.current_day_number} startDate={stats.start_date} />
 
-      {/* The count */}
-      <section aria-label="The count so far" className="border-y border-rebate">
-        <dl className="mx-auto grid max-w-[110rem] grid-cols-1 divide-y divide-rebate px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8">
-          {[
-            [stats.total_photographs, "photographs, every one an unaltered original"],
-            [stats.days_documented, `days of ${year} in the archive`],
-            [todayDay ? yearDays - todayDay : stats.current_day_number, todayDay ? `days of ${year} still to come` : "days since the first photograph"],
-          ].map(([value, label]) => (
-            <div key={String(label)} className="py-8 sm:px-8 sm:py-12 sm:first:pl-0">
-              <dt className="sr-only">{label}</dt>
-              <dd>
-                <span className="numeral block text-[5.5rem] font-light sm:text-[7rem]">{value}</span>
-                <span className="mt-3 block text-silver">{label}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* The year by what was worn */}
-      <section aria-labelledby="worn" className="mx-auto max-w-[110rem] px-5 pt-28 sm:px-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
-          <h2 id="worn" className="text-[2.6rem] leading-[1.05] sm:text-[3.4rem]">
-            The year, in the colour of what was worn.
-          </h2>
-          <p className="measure text-silver">
-            Each stripe is one day, coloured from the shoulders of that day&rsquo;s photograph. Point at a stripe to see the
-            face; select it to open the day. Gaps are days still to come.
-          </p>
-        </div>
-        <div className="mt-16">
-          <ShirtRibbon frames={frames} year={year} todayDay={todayDay} />
-        </div>
-      </section>
-
       {/* Monthly averages */}
       {monthly.length > 0 && (
-        <section aria-labelledby="averages" className="mx-auto max-w-[110rem] px-5 pt-32 sm:px-8">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
-            <h2 id="averages" className="text-[2.6rem] leading-[1.05] sm:text-[3.4rem]">
-              Every month, averaged into one face.
-            </h2>
-            <p className="measure text-silver">
-              Each portrait blends every aligned photograph of its month. Single days carry light and mood; the averages
-              keep only what lasted: hair, beard, weight, season.{" "}
-              <Link href="/evolution" className="text-paper underline decoration-rebate underline-offset-4 hover:text-edge">
-                Watch the face change
-              </Link>
-            </p>
-          </div>
-          <ol className="mt-16 grid grid-cols-3 gap-x-4 gap-y-10 sm:grid-cols-4 lg:grid-cols-6">
+        <section aria-labelledby="averages" className="mx-auto max-w-[110rem] px-5 pt-24 sm:px-8">
+          <SectionHead id="averages" title="Every month, averaged" href="/evolution" link="Face evolution" />
+          <ol className="mt-10 grid grid-cols-4 gap-x-3 gap-y-6 sm:grid-cols-6 lg:grid-cols-12">
             {monthly.map((a) => {
               const [y, m] = a.period_key.split("-").map(Number);
               return (
@@ -106,11 +54,10 @@ export default async function Home() {
                       alt={`Average face of ${monthName(m)} ${y}`}
                       loading="lazy"
                       decoding="async"
-                      className="aspect-square w-full rounded-full object-cover transition-transform duration-500 ease-[var(--ease-shutter)] group-hover:scale-[1.04]"
+                      className="aspect-square w-full rounded-full object-cover transition-transform duration-500 ease-[var(--ease-shutter)] group-hover:scale-[1.05]"
                     />
-                    <span className="mt-4 flex items-baseline justify-between gap-2">
-                      <span className="font-numeral text-lg tracking-[0.14em] group-hover:text-edge">{monthName(m).toUpperCase()}</span>
-                      <span className="text-caption text-dim">{String(a.params.count ?? a.input_count)}</span>
+                    <span className="mt-3 block text-center font-numeral text-sm tracking-[0.14em] text-silver group-hover:text-edge">
+                      {monthName(m).slice(0, 3).toUpperCase()}
                     </span>
                   </Link>
                 </li>
@@ -120,23 +67,18 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Latest prints */}
-      <section aria-labelledby="latest" className="mx-auto max-w-[110rem] px-5 pt-32 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 id="latest" className="text-[2.6rem] leading-[1.05] sm:text-[3.4rem]">The latest days.</h2>
-          <Link href="/archive" className="text-silver underline decoration-rebate underline-offset-4 hover:text-paper">
-            All {stats.total_photographs} photographs
-          </Link>
-        </div>
-        <ol className="mt-12 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
-          {index.latest.slice(0, 12).map((p) => (
+      {/* Latest */}
+      <section aria-labelledby="latest" className="mx-auto max-w-[110rem] px-5 pt-24 sm:px-8">
+        <SectionHead id="latest" title="Latest" href="/archive" link={`All ${stats.total_photographs}`} />
+        <ol className="mt-10 grid grid-cols-3 gap-2 lg:grid-cols-6">
+          {index.latest.slice(0, 6).map((p) => (
             <li key={p.id}>
-              <Link href={`/archive/day/${p.day_number}`} className="group block no-underline">
+              <Link href={`/archive/day/${p.day_number}`} className="group block no-underline" aria-label={`Day ${p.day_number}, ${formatDate(p.capture_date)}`}>
                 <Print
                   assets={p.assets}
                   lqip={p.lqip}
-                  alt={`Day ${p.day_number}`}
-                  sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
+                  alt=""
+                  sizes="(min-width: 1024px) 16vw, 33vw"
                   width={p.width}
                   height={p.height}
                   date={p.capture_date}
@@ -144,21 +86,18 @@ export default async function Home() {
                   stampSize="text-[0.8rem]"
                   imgClassName="aspect-square w-full object-cover transition duration-300 group-hover:brightness-110"
                 />
-                <span className="mt-3 flex items-baseline justify-between gap-2">
-                  <span className="numeral text-[2.2rem] font-light group-hover:text-edge">{p.day_number}</span>
-                  <span className="text-caption text-silver">{formatDate(p.capture_date, { year: false })}</span>
-                </span>
+                <span className="numeral mt-2 block text-[1.8rem] font-light text-silver group-hover:text-edge">{p.day_number}</span>
               </Link>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* Films */}
+      {/* Film */}
       {films.length > 0 && (
-        <section aria-labelledby="films" className="mx-auto max-w-[110rem] px-5 pt-32 sm:px-8">
-          <h2 id="films" className="text-[2.6rem] leading-[1.05] sm:text-[3.4rem]">The film of the year.</h2>
-          <div className="mt-12 grid gap-10 lg:grid-cols-2">
+        <section aria-labelledby="films" className="mx-auto max-w-[110rem] px-5 pt-24 sm:px-8">
+          <SectionHead id="films" title="The year as a film" href={`/years/${films[0].period_key}`} link={films[0].period_key} />
+          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {films.map((f) => (
               <figure key={f.id}>
                 <video
@@ -166,18 +105,12 @@ export default async function Home() {
                   preload="none"
                   playsInline
                   poster={annual[f.period_key] ? mediaUrl(annual[f.period_key].storage_key) : undefined}
-                  className="aspect-square w-full rounded-[2rem] bg-ground-raised"
+                  className="aspect-square w-full rounded-[1.5rem] bg-ground-raised"
                 >
                   <source src={mediaUrl(f.storage_key)} type="video/mp4" />
                 </video>
-                <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-2 text-silver">
-                  <Link href={`/years/${f.period_key}`} className="numeral text-[3rem] font-light text-paper no-underline hover:text-edge">
-                    {f.period_key}
-                  </Link>
-                  <span className="text-caption">
-                    {String(f.params.count)} days in {Math.round(f.duration_seconds ?? 0)} seconds
-                    {f.params.in_progress ? ", still being made" : ""}
-                  </span>
+                <figcaption className="mt-3 text-caption text-dim">
+                  {f.period_key}, {String(f.params.count)} days in {Math.round(f.duration_seconds ?? 0)} seconds
                 </figcaption>
               </figure>
             ))}
@@ -185,26 +118,16 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Months */}
-      <section aria-labelledby="months" className="mx-auto max-w-[110rem] px-5 pt-32 sm:px-8">
-        <h2 id="months" className="text-[2.6rem] leading-[1.05] sm:text-[3.4rem]">By month.</h2>
-        <ul className="mt-10 grid grid-cols-2 border-t border-rebate sm:grid-cols-3 lg:grid-cols-4">
-          {months.map((m) => {
-            const [y, mm] = m.split("-").map(Number);
-            const count = photos.filter((p) => p.capture_date.startsWith(m)).length;
-            return (
-              <li key={m} className="border-b border-rebate">
-                <Link href={`/archive?y=${y}&m=${mm}`} className="group flex items-baseline justify-between gap-3 py-4 pr-6 no-underline">
-                  <span className="text-lede group-hover:text-edge">{monthName(mm)} {y}</span>
-                  <span className="numeral text-2xl text-dim">{count}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
       <SiteFooter username={stats.instagram_username} currentDay={stats.current_day_number} />
     </main>
+  );
+}
+
+function SectionHead({ id, title, href, link }: { id: string; title: string; href: string; link: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-6 border-b border-rebate pb-4">
+      <h2 id={id} className="text-[1.9rem] leading-tight sm:text-[2.3rem]">{title}</h2>
+      <Link href={href} className="text-caption text-silver no-underline hover:text-edge">{link}</Link>
+    </div>
   );
 }
