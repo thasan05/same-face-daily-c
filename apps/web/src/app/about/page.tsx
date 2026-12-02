@@ -176,17 +176,7 @@ export default async function AboutPage() {
           <h2 id="how-title" className="text-lede">How the archive works</h2>
           <div className="measure space-y-4 text-caption leading-relaxed text-silver">
             <p>
-              Once a month Instagram exports the account&apos;s photographs and captions. The archive reads each export,
-              keeps every original file unchanged, and places each photograph by the day number and date written in its
-              caption. Day numbers continue across years: day 365 is 31 December 2026 and day 366 is 1 January 2027.
-            </p>
-            <p>
-              When a caption disagrees with the calendar, nothing is corrected automatically. The photograph waits for
-              review, and any correction is recorded with who made it and why. The original caption is always kept.
-            </p>
-            <p>
-              Instagram removes camera information from uploaded photographs, so the archive does not claim to know the
-              exact moment a photograph was taken. It shows the date stated in the caption and the time it was posted.
+              Day numbers continue across years: day 365 is 31 December 2026 and day 366 is 1 January 2027.
             </p>
             <p>
               Every photograph in the archive, timeline and wall is an original. Averages, monthly and annual composites,

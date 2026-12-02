@@ -67,6 +67,10 @@ export function SiteFooter({ username = "samefacedaily", currentDay }: { usernam
           </li>
         </ul>
       </div>
+      <p className="mx-auto max-w-[110rem] px-5 pb-10 text-caption text-dim sm:px-8">
+        &copy; 2026 Tanvir Hasan. All rights reserved. The photographs on this site may not be copied, republished or used
+        to train AI models without permission.
+      </p>
     </footer>
   );
 }
