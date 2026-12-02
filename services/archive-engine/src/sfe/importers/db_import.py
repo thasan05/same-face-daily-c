@@ -53,17 +53,49 @@ def _zip_folder(folder: Path, dest: Path) -> None:
                 z.write(p, p.relative_to(folder).as_posix())
 
 
+def _max_object_bytes() -> int:
+    """Largest single object the storage accepts (Supabase free plan: 50 MB). Override with
+    SFE_MAX_OBJECT_MB."""
+    import os
+    return int(float(os.environ.get("SFE_MAX_OBJECT_MB", "45")) * 1024 * 1024)
+
+
+def _put_maybe_split(storage: Storage, key: str, src: Path) -> None:
+    """Store src at key, or, when it is larger than one object may be, as key.part001, key.part002…
+    plus key.parts.json (sizes and SHA-256 of the whole). Rejoin with: cat key.part* > file."""
+    import json
+
+    size = src.stat().st_size
+    limit = _max_object_bytes()
+    if size <= limit:
+        storage.put_file("private", key, src, content_type="application/zip")
+        return
+    parts = []
+    with src.open("rb") as f, tempfile.TemporaryDirectory() as td:
+        i = 0
+        while chunk := f.read(limit):
+            i += 1
+            part = Path(td) / f"part{i:03d}"
+            part.write_bytes(chunk)
+            storage.put_file("private", f"{key}.part{i:03d}", part, content_type="application/octet-stream")
+            parts.append(len(chunk))
+            part.unlink()
+    manifest = {"key": key, "bytes": size, "sha256": sha256_file(src), "parts": parts}
+    storage.put_bytes("private", f"{key}.parts.json", json.dumps(manifest, indent=1).encode(),
+                      content_type="application/json")
+
+
 def _preserve_export(storage: Storage, path: Path, sha: str) -> str:
     key = f"exports/{sha}.zip"
-    if storage.exists("private", key):
+    if storage.exists("private", key) or storage.exists("private", f"{key}.parts.json"):
         return key
     if path.is_dir():
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td) / "export.zip"
             _zip_folder(path, tmp)
-            storage.put_file("private", key, tmp, content_type="application/zip")
+            _put_maybe_split(storage, key, tmp)
     else:
-        storage.put_file("private", key, path, content_type="application/zip")
+        _put_maybe_split(storage, key, path)
     return key
 
 

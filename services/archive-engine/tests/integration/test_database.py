@@ -1,5 +1,6 @@
 """Importer, chronology, corrections, security and immutability against real PostgreSQL."""
 import datetime as dt
+import hashlib
 import io
 import zipfile
 
@@ -345,3 +346,22 @@ def test_multiple_photos_per_day_are_all_public_with_sequence(conn, storage, tmp
                         "order by day_sequence").fetchall()
     assert [(r["day_sequence"], r["day_count"]) for r in rows] == [(1, 2), (2, 2)]
     assert rows[0]["capture_date"] == d
+
+
+def test_large_export_archive_is_stored_in_parts(conn, storage, tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("SFE_MAX_OBJECT_MB", "0.05")  # ~52 KB per object
+    zpath = build_export(tmp_path / "big.zip", daily_posts(1, 6), as_zip=True)
+    out = import_export(conn, storage, zpath, source="upload", source_name="big.zip")
+    assert out.status == "completed"
+    keys = [k for k, _ in storage.list("private", "exports/")]
+    manifest_key = next(k for k in keys if k.endswith(".parts.json"))
+    m = json.loads(storage.get_bytes("private", manifest_key))
+    parts = sorted(k for k in keys if ".part0" in k)
+    assert len(parts) == len(m["parts"]) >= 2
+    joined = b"".join(storage.get_bytes("private", k) for k in parts)
+    assert len(joined) == m["bytes"] == zpath.stat().st_size
+    assert hashlib.sha256(joined).hexdigest() == m["sha256"]
+    # re-import is a duplicate and does not upload again
+    assert import_export(conn, storage, zpath, source="upload", source_name="big.zip").status == "duplicate"
