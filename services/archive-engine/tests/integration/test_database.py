@@ -365,3 +365,19 @@ def test_large_export_archive_is_stored_in_parts(conn, storage, tmp_path, monkey
     assert hashlib.sha256(joined).hexdigest() == m["sha256"]
     # re-import is a duplicate and does not upload again
     assert import_export(conn, storage, zpath, source="upload", source_name="big.zip").status == "duplicate"
+
+
+def test_worker_role_has_every_privilege_the_worker_code_uses(conn):
+    """Tests run as a superuser, so check the worker role's grants for each write the code makes."""
+    import re
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[2] / "src" / "sfe"
+    code = "\n".join(p.read_text() for p in src.rglob("*.py"))
+    needed = {("delete", t) for t in re.findall(r"delete from archive\.(\w+)", code)}
+    needed |= {("insert", t) for t in re.findall(r"insert into archive\.(\w+)", code)}
+    needed |= {("update", t) for t in re.findall(r"update archive\.(\w+)", code)}
+    missing = [(priv, t) for priv, t in sorted(needed)
+               if not conn.execute("select has_table_privilege('sfe_worker', %s, %s) as ok",
+                                   (f"archive.{t}", priv)).fetchone()["ok"]]
+    assert not missing, missing
