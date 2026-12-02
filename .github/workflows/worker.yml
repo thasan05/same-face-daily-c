@@ -49,7 +49,6 @@ jobs:
       SFE_RESTORE_TEST_URL: postgresql://postgres:drill@localhost:5432/postgres
       SFE_HEARTBEAT_MAX_MINUTES: "40"
       SFE_WORKER_NAME: github-actions
-      SFE_STATE_DIR: ${{ runner.temp }}/sfe
       # Non-secret settings may also be Actions *variables* (a value in SFE_SECRETS wins):
       SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}
       GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
@@ -115,6 +114,7 @@ jobs:
         if: env.CONFIGURED == 'true'
         working-directory: services/archive-engine
         run: |
+          export SFE_STATE_DIR="$RUNNER_TEMP/sfe"
           mkdir -p "$SFE_STATE_DIR"
           extra=""
           if [ "${{ inputs.force_collect }}" = "true" ]; then extra="--force-collect"; fi
