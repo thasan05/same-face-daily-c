@@ -38,7 +38,7 @@ SFE_BACKUP_AGE_RECIPIENT=age1…     (public key; keep the private key offline)
 #           SFE_SMTP_* and SFE_TELEGRAM_BOT_TOKEN for notifications
 ```
 
-Non-secret Actions **variables**: `SFE_SITE_REVALIDATE_URL` (`https://<site>/api/revalidate`),
+Non-secret Actions **variables**: `SFE_SITE_URL` (`https://same-face-daily-c.vercel.app`; the worker calls `<site>/api/revalidate`),
 and, once Google Drive is set up, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
 
 Use the session pooler (port 5432) for the worker: GitHub runners have no IPv6, and Supabase's

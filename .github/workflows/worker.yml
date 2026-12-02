@@ -56,7 +56,8 @@ jobs:
       SFE_HEARTBEAT_MAX_MINUTES: "200"   # 3-hour schedule plus slack
       SFE_WORKER_NAME: github-actions
       # Non-secret settings may also be Actions *variables* (a value in SFE_SECRETS wins):
-      SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}
+      # SFE_SITE_URL is the site's address; SFE_SITE_REVALIDATE_URL is the older, full-URL form.
+      SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_URL != '' && format('{0}/api/revalidate', vars.SFE_SITE_URL) || vars.SFE_SITE_REVALIDATE_URL }}
       GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
       SFE_SMTP_HOST: ${{ vars.SFE_SMTP_HOST }}
