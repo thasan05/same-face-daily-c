@@ -29,7 +29,8 @@ async function readManifest<T>(name: string): Promise<T | null> {
   const base = process.env.SFE_PUBLIC_BASE_URL;
   if (!base) throw new Error("Set SFE_PUBLIC_BASE_URL (or SFE_PUBLIC_DIR for local development).");
   const res = await fetch(`${base.replace(/\/$/, "")}/manifest/v1/${name}`);
-  if (res.status === 404) return null;
+  // Not published yet. (Supabase Storage answers a missing public object with 400, R2 with 404.)
+  if (res.status === 404 || res.status === 400) return null;
   if (!res.ok) throw new Error(`manifest ${name}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }

@@ -37,18 +37,23 @@ correct suggestions), transactional idempotent import, private originals, metada
 face alignment (326/326), rolling averages, composites, contact sheets, timelapse and 2026 film,
 the full website and admin in a real browser (including applying the Day 288 → 298 correction and
 seeing it published), encrypted backup with restore drill, and a full disaster-recovery restore.
-Tests: 129 engine tests (real PostgreSQL, real export regression), 8 web unit tests, a 14-check
+Tests: 130 engine tests (real PostgreSQL, real export regression), 8 web unit tests, a 14-check
 browser suite (plus the correction flow), CI on every push.
 
-**Not yet done, because it needs your accounts and authorisation:**
-- No Supabase project, R2 buckets, Google Cloud service account, VPS or Vercel project has been
-  created or connected. Follow [SETUP.md](docs/SETUP.md).
+**Deployed so far (2 December 2026):**
+- Supabase project `same-face-everyday` (Mumbai): all migrations applied, worker and admin logins,
+  the owner's admin account, buckets `sfe-private` and `sfe-public`, an S3 access key.
+- The worker runs on GitHub Actions (`.github/workflows/worker.yml`) once the `SFE_SECRETS`
+  secret exists; the website deploys on Vercel. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+**Not yet verified against the real services:**
+- The first GitHub Actions run will be the first real test of Supabase Storage through its S3
+  API (the backend is tested against a local S3 emulator) and of the pooled database connection.
 - The Google Drive collector is tested against a faithful in-memory fake of the Drive API, not the
-  real API. The first real run is the **Test connection** button in the admin.
-- The R2 storage backend is tested against a local S3 emulator (moto), not R2 itself.
-- The VPS installer was run successfully on Ubuntu 24.04 (fresh and repeat runs), but in a container
-  without systemd, so the services were installed and not started there.
-- The Docker files were written but not built (no Docker daemon was available).
+  real API. Drive access (workload identity) and the folder link are still to be set up.
+- The admin connects to Supabase with TLS but without verifying Supabase's own CA; add it as
+  `ADMIN_DATABASE_CA` for full verification.
+- The VPS installer and Docker files remain available but are not used by the live setup.
 - The JSON export adapter has never seen a real JSON export from this account.
 - The December 2026 export will be the first test of media-key stability across exports and of a
   real monthly (partial) export.

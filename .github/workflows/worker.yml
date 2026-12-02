@@ -8,7 +8,7 @@ name: Archive worker
 # outcomes and counts (`sfe tick --summary`); detailed logs stay on the runner and are discarded.
 # Errors are also recorded in the database and shown in the admin.
 #
-# Everything is skipped until the secrets exist (see docs/DEPLOYMENT.md, "GitHub Actions mode").
+# Everything is skipped until the SFE_SECRETS secret exists (docs/DEPLOYMENT.md, "GitHub Actions mode").
 
 on:
   schedule:
@@ -43,32 +43,34 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      CONFIGURED: ${{ secrets.SFE_DATABASE_URL != '' }}
-      SFE_DATABASE_URL: ${{ secrets.SFE_DATABASE_URL }}
+      # All settings come from ONE secret, SFE_SECRETS: lines of NAME=value (see docs/DEPLOYMENT.md).
+      CONFIGURED: ${{ secrets.SFE_SECRETS != '' }}
       SFE_STORAGE_BACKEND: s3
-      SFE_S3_ENDPOINT: ${{ vars.SFE_S3_ENDPOINT }}
-      SFE_S3_REGION: ${{ vars.SFE_S3_REGION }}
-      SFE_S3_ACCESS_KEY_ID: ${{ secrets.SFE_S3_ACCESS_KEY_ID }}
-      SFE_S3_SECRET_ACCESS_KEY: ${{ secrets.SFE_S3_SECRET_ACCESS_KEY }}
-      SFE_PUBLIC_MEDIA_BASE_URL: ${{ vars.SFE_PUBLIC_MEDIA_BASE_URL }}
-      SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}
-      SFE_REVALIDATE_SECRET: ${{ secrets.SFE_REVALIDATE_SECRET }}
-      SFE_BACKUP_AGE_RECIPIENT: ${{ vars.SFE_BACKUP_AGE_RECIPIENT }}
-      SFE_HEALTHCHECK_URL: ${{ secrets.SFE_HEALTHCHECK_URL }}
-      SFE_SMTP_HOST: ${{ vars.SFE_SMTP_HOST }}
-      SFE_SMTP_PORT: ${{ vars.SFE_SMTP_PORT }}
-      SFE_SMTP_USER: ${{ vars.SFE_SMTP_USER }}
-      SFE_SMTP_PASSWORD: ${{ secrets.SFE_SMTP_PASSWORD }}
-      SFE_SMTP_FROM: ${{ vars.SFE_SMTP_FROM }}
-      SFE_TELEGRAM_BOT_TOKEN: ${{ secrets.SFE_TELEGRAM_BOT_TOKEN }}
       SFE_RESTORE_TEST_URL: postgresql://postgres:drill@localhost:5432/postgres
       SFE_HEARTBEAT_MAX_MINUTES: "40"
       SFE_WORKER_NAME: github-actions
       SFE_STATE_DIR: ${{ runner.temp }}/sfe
+      # Non-secret settings may also be Actions *variables* (a value in SFE_SECRETS wins):
+      SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}
+      GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
     steps:
       - name: Not configured yet
         if: env.CONFIGURED != 'true'
-        run: echo "SFE_DATABASE_URL secret is missing; nothing to do."
+        run: echo "The SFE_SECRETS secret is missing; nothing to do."
+
+      - name: Load settings
+        if: env.CONFIGURED == 'true'
+        env:
+          BUNDLE: ${{ secrets.SFE_SECRETS }}
+        run: |
+          printf '%s\n' "$BUNDLE" | tr -d '\r' | while IFS= read -r line; do
+            case "$line" in ''|'#'*) continue ;; esac
+            name="${line%%=*}"; value="${line#*=}"
+            case "$name" in SFE_*|GCP_*) ;; *) continue ;; esac
+            case "$name" in *PASSWORD*|*SECRET*|*KEY*|*TOKEN*|*DATABASE_URL*) echo "::add-mask::$value" ;; esac
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
 
       - uses: actions/checkout@v4
         if: env.CONFIGURED == 'true'
@@ -80,11 +82,11 @@ jobs:
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/worker.yml/enable" || true
 
       - name: Google sign-in (workload identity)
-        if: env.CONFIGURED == 'true' && vars.GCP_WIF_PROVIDER != ''
+        if: env.CONFIGURED == 'true' && env.GCP_WIF_PROVIDER != ''
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
 
       - name: System tools (FFmpeg, age, pg_dump 17)
         if: env.CONFIGURED == 'true'

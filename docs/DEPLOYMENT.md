@@ -1,14 +1,70 @@
 # Deployment
 
+The live setup (December 2026) costs nothing and needs no server:
+
 | Part | Platform | How it updates |
 |---|---|---|
 | Website + admin | Vercel (project root `apps/web`) | Every push to `main` deploys automatically |
-| Worker | Ubuntu 24.04 VPS, systemd | `sudo bash /opt/sfe/infrastructure/deployment/update.sh` |
-| Database | Supabase (or any PostgreSQL ≥ 15) | `update.sh` applies new migrations (needs `/etc/sfe/migrate.env`) |
-| Storage | Cloudflare R2 (or any S3-compatible service) | — |
+| Worker | GitHub Actions, every 15 minutes (`.github/workflows/worker.yml`) | Uses the code on `main` at each run |
+| Database | Supabase Postgres (project `same-face-everyday`, Mumbai) | `database.yml` workflow, or Supabase's SQL editor |
+| Storage | Supabase Storage, buckets `sfe-private` and `sfe-public` | — |
 
-First-time setup is in [SETUP.md](SETUP.md). Nothing is deployed or connected automatically by
-this repository: every account is created and authorised by the owner.
+A VPS worker (below) remains supported; use it instead of GitHub Actions if runs ever need more
+than ~20 minutes or the schedule proves too coarse. Nothing is deployed or connected automatically
+by this repository: every account is created and authorised by the owner.
+
+## GitHub Actions mode
+
+Each run of **Archive worker** does `sfe tick`: check Google Drive (at the interval set in the
+admin), process queued jobs for up to 18 minutes, take the daily encrypted database backup (with a
+restore drill into a scratch PostgreSQL on the 1st of each month), and record health. Work left
+over stays queued for the next run. The repository is public, so its Actions logs are public: the
+worker prints only step outcomes and counts. Errors are stored in the database and shown in the
+admin's Processing page.
+
+**Settings.** Everything secret is in one repository secret, `SFE_SECRETS`, written as lines of
+`NAME=value`:
+
+```
+SFE_DATABASE_URL=postgresql://sfe_worker_login.<ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require
+SFE_S3_ENDPOINT=https://<ref>.storage.supabase.co/storage/v1/s3
+SFE_S3_REGION=ap-south-1
+SFE_S3_ACCESS_KEY_ID=…
+SFE_S3_SECRET_ACCESS_KEY=…
+SFE_PUBLIC_MEDIA_BASE_URL=https://<ref>.supabase.co/storage/v1/object/public/sfe-public
+SFE_REVALIDATE_SECRET=…            (same value as on Vercel)
+SFE_BACKUP_AGE_RECIPIENT=age1…     (public key; keep the private key offline)
+# optional: SFE_OWNER_DATABASE_URL (enables the migrations workflow), SFE_HEALTHCHECK_URL,
+#           SFE_SMTP_* and SFE_TELEGRAM_BOT_TOKEN for notifications
+```
+
+Non-secret Actions **variables**: `SFE_SITE_REVALIDATE_URL` (`https://<site>/api/revalidate`),
+and, once Google Drive is set up, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+
+Use the session pooler (port 5432) for the worker: GitHub runners have no IPv6, and Supabase's
+direct connection is IPv6-only. The admin on Vercel uses the transaction pooler (port 6543).
+
+**Google Drive.** Run `infrastructure/deployment/gcp-drive-setup.sh` in Google Cloud Shell. It
+creates a service account with no key file that only this repository's `main`-branch workflow runs
+can use (workload identity federation), prints the two variables, and the email to share the Drive
+folder with. Then paste the folder link in the admin.
+
+**Migrations.** New files in `database/migrations/` are applied by the **Database migrations**
+workflow when `SFE_OWNER_DATABASE_URL` (the `postgres` user via the session pooler) is in
+`SFE_SECRETS`. Without it, paste the new migration into Supabase's SQL editor, followed by
+`insert into archive.schema_migrations (version, checksum) values ('<file>', '<sha256 of the file>');`
+(`sha256sum database/migrations/<file>`), so `sfe migrate` stays consistent.
+
+**Logins.** The worker and admin connect as `sfe_worker_login` and `sfe_admin_login`. To change a
+password, in the SQL editor: `alter role sfe_worker_login password '<new>';` then update the secret.
+
+**Free-tier limits.** Supabase Storage free is 1 GB. Each photo is kept once as an original
+(~0.27 MB) plus four display sizes in AVIF and JPEG (~0.5 MB), stored once in whichever bucket
+matches its visibility; with films, composites and daily backups expect roughly 300–450 MB a year.
+Another build in the same project already uses ~270 MB of its own buckets. Watch
+*Project → Usage*; Supabase Pro or Cloudflare R2 are the next steps when it fills.
+Supabase pauses free projects after a week with no database activity; the worker's runs every
+15 minutes keep it active.
 
 ## Worker on a VPS
 
