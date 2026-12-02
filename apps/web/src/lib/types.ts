@@ -20,6 +20,10 @@ export type Photo = {
   day_count: number;
   lqip: string | null;
   assets: Asset[];
+  /** Aligned face crops (eyes always in the same place), by width: { "384": key, "768": key }. */
+  face?: Record<string, string>;
+  /** Colours of the day sampled from the aligned frame. */
+  colours?: { shirt?: string | null; wall?: string | null };
 };
 
 export type Artifact = {

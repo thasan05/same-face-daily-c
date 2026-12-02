@@ -13,6 +13,8 @@ export type Frame = {
   lqip: string | null;
   seq: number;
   caption?: string | null;
+  face?: Record<string, string>; // aligned face crops by width
+  c?: string | null;             // the day's shirt colour
 };
 
 export function toFrames(photos: Photo[], opts: { all?: boolean; captions?: boolean } = {},
@@ -26,7 +28,8 @@ export function toFrames(photos: Photo[], opts: { all?: boolean; captions?: bool
     const maxW = Math.max(...p.assets.map((a) => a.w));
     const hero = p.assets.filter((a) => heroWidths.includes(a.w) || (a.w === maxW && a.w < Math.max(...heroWidths)));
     out.push({ id: p.id, d: p.day_number, date: p.capture_date, n: p.day_count, t: thumb.k, hero, w: p.width,
-      h: p.height, lqip: p.lqip, seq: p.day_sequence, ...(opts.captions ? { caption: p.caption } : {}) });
+      h: p.height, lqip: p.lqip, seq: p.day_sequence, ...(opts.captions ? { caption: p.caption } : {}),
+      ...(p.face ? { face: p.face } : {}), c: p.colours?.shirt ?? null });
   }
   return out;
 }

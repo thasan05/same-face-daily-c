@@ -381,3 +381,42 @@ def test_worker_role_has_every_privilege_the_worker_code_uses(conn):
                if not conn.execute("select has_table_privilege('sfe_worker', %s, %s) as ok",
                                    (f"archive.{t}", priv)).fetchone()["ok"]]
     assert not missing, missing
+
+
+def test_face_crops_are_published_with_colours_and_withdrawn_with_the_photo(ctx, tmp_path):
+    import json
+
+    import numpy as np
+
+    from sfe.handlers import publish_site
+    from sfe.vision import face as F
+    from sfe.vision.jobs import aligned_key, face_crops
+
+    import_export(ctx.conn, ctx.storage, build_export(tmp_path / "a.zip", daily_posts(1, 2), as_zip=True))
+    drain(ctx, "t", kinds=["variants", "publish_site"])
+    pid = str(ctx.conn.execute("select id from public_api.photos order by day_number limit 1").fetchone()["id"])
+    aligned = np.full((1024, 1024, 3), (40, 40, 200), np.uint8)          # red (BGR) "shirt"...
+    aligned[:400] = (220, 230, 235)                                         # ...on a pale wall
+    with ctx.conn.transaction():
+        ctx.storage.put_bytes("private", aligned_key(pid), F.encode_jpeg(aligned, 92), overwrite=True)
+        ctx.conn.execute("""insert into archive.face_analyses (photo_id, detector, detector_version, status)
+                            values (%s, %s, %s, 'ok')""", (pid, F.DETECTOR, F.DETECTOR_VERSION))
+        out = face_crops(ctx, {"photo_id": pid})
+    assert out["made"] == 2 and out["bucket"] == "public"
+    shirt = out["colours"]["shirt"]
+    assert int(shirt[1:3], 16) > 150 and int(shirt[5:7], 16) < 90         # reddish
+    with ctx.conn.transaction():
+        publish_site(ctx, {})
+    photos = json.loads(ctx.storage.get_bytes("public", "manifest/v1/photos-2026.json"))["photos"]
+    p = next(x for x in photos if x["id"] == pid)
+    assert set(p["face"]) == {"384", "768"} and p["colours"]["shirt"] == shirt
+    assert all(a["v"].startswith("w") for a in p["assets"])                # faces never mixed into display
+    for k in p["face"].values():
+        assert ctx.storage.get_bytes("public", k)[:2] == b"\xff\xd8"
+    # hiding the photo withdraws its faces too; the manifest no longer lists it
+    with ctx.conn.transaction():
+        ctx.conn.execute("update archive.photos set visibility = 'hidden' where id = %s", (pid,))
+        publish_site(ctx, {})
+    assert not any(pid in k for k, _ in ctx.storage.list("public", "photos/"))
+    assert {r["bucket"] for r in ctx.conn.execute(
+        "select bucket from archive.photo_assets where photo_id = %s and kind = 'face_crop'", (pid,))} == {"private"}

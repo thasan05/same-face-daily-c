@@ -65,6 +65,7 @@ def face_analysis(ctx: JobContext, payload: dict) -> dict:
         aligned = F.warp(img, a.transform)
         quality["l_mean"], quality["l_std"] = C.luminance_stats(aligned)
         ctx.storage.put_bytes("private", aligned_key(pid), F.encode_jpeg(aligned, 92), overwrite=True)
+        enqueue(conn, "face_crops", {"photo_id": pid, "force": True}, dedupe_key=f"face_crops:{pid}", priority=65)
     f = a.face
     conn.execute("""
         insert into archive.face_analyses (photo_id, detector, detector_version, status, face_count, score, bbox,
@@ -92,6 +93,103 @@ def face_analysis(ctx: JobContext, payload: dict) -> dict:
                         resolved_by = 'system', resolution = 'Aligned successfully on re-analysis.'
                         where key = %s and status = 'open'""", (key,))
     return {"status": a.status, "reasons": a.reasons}
+
+
+FACE_CROP_VERSION = 1
+FACE_CROP_SIZES = (384, 768)
+
+
+def _day_colours(aligned: np.ndarray) -> dict:
+    """Two colours of the day, sampled from the aligned frame: what is worn (at the shoulders) and
+    the wall behind (top corners inside the photo). Median, so a stray highlight doesn't count."""
+    h, w = aligned.shape[:2]
+
+    def med(region: np.ndarray) -> str | None:
+        px = region.reshape(-1, 3)
+        bg = np.array([0x1b, 0x18, 0x16])  # the warp's fill colour (BGR of #16181b)
+        px = px[np.abs(px.astype(int) - bg).sum(axis=1) > 12]
+        if len(px) < 50:
+            return None
+        b, g, r = np.median(px, axis=0).astype(int)
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    shoulders = np.concatenate([aligned[int(h * 0.84):int(h * 0.95), int(w * 0.06):int(w * 0.28)],
+                                aligned[int(h * 0.84):int(h * 0.95), int(w * 0.72):int(w * 0.94)]], axis=1)
+    return {"shirt": med(shoulders),
+            "wall": med(aligned[int(h * 0.04):int(h * 0.16), int(w * 0.10):int(w * 0.30)])}
+
+
+def _fill_outside(aligned: np.ndarray, wall: str | None) -> np.ndarray:
+    """Alignment rotates the photo, leaving wedges of fill colour where the photo ends. For the
+    round crops those wedges are painted in the day's own wall colour, with a soft seam."""
+    fill = np.array([0x1b, 0x18, 0x16], np.int16)
+    mask = (np.abs(aligned.astype(np.int16) - fill).sum(axis=2) <= 9).astype(np.uint8)
+    if mask.sum() == 0:
+        return aligned
+    # only fill-coloured areas that touch the frame's edge (never dark clothing or hair)
+    n, labels = cv2.connectedComponents(mask, connectivity=4)
+    edge = set(np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))) - {0}
+    mask = np.isin(labels, list(edge)).astype(np.uint8)
+    if mask.sum() == 0:
+        return aligned
+    if wall:
+        colour = np.array([int(wall[5:7], 16), int(wall[3:5], 16), int(wall[1:3], 16)], np.uint8)
+    else:
+        colour = np.median(aligned[mask == 0].reshape(-1, 3), axis=0).astype(np.uint8)
+    out = aligned.copy()
+    out[mask == 1] = colour
+    band = cv2.dilate(mask, np.ones((9, 9), np.uint8)) - cv2.erode(mask, np.ones((9, 9), np.uint8))
+    soft = cv2.GaussianBlur(out, (0, 0), 4)
+    out[band == 1] = soft[band == 1]
+    return out
+
+
+@handler("face_crops")
+def face_crops(ctx: JobContext, payload: dict) -> dict:
+    """Small square crops of the aligned face (eyes always in the same place) for the public site's
+    registered-face views, plus the day's colours. Stored like display variants: in the public bucket
+    only while the photo is public (publish_site moves them)."""
+    pid = payload["photo_id"]
+    conn = ctx.conn
+    fa = conn.execute("""select status from archive.face_analyses where photo_id = %s and detector_version = %s""",
+                      (pid, F.DETECTOR_VERSION)).fetchone()
+    if not fa or fa["status"] != "ok":
+        return {"skipped": "no aligned face"}
+    have = conn.execute("""select count(*) as n from archive.photo_assets where photo_id = %s and kind = 'face_crop'
+                           and pipeline_version = %s""", (pid, FACE_CROP_VERSION)).fetchone()["n"]
+    if have >= len(FACE_CROP_SIZES) and not payload.get("force"):
+        return {"skipped": "already made"}
+    aligned = F.decode(ctx.storage.get_bytes("private", aligned_key(pid)))
+    colours = _day_colours(aligned)
+    aligned = _fill_outside(aligned, colours.get("wall"))
+    s = aligned.shape[0]
+    inset = int(s * 0.06)  # trims the corners a strong head tilt rotates in
+    square = aligned[inset:s - inset, inset:s - inset]
+    public = conn.execute("select 1 from public_api.photos where id = %s", (pid,)).fetchone() is not None
+    bucket = "public" if public else "private"
+    old = conn.execute("""delete from archive.photo_assets where photo_id = %s and kind = 'face_crop'
+                          returning storage_key, bucket""", (pid,)).fetchall()
+    made = []
+    for size in FACE_CROP_SIZES:
+        img = cv2.resize(square, (size, size), interpolation=cv2.INTER_AREA)
+        data = F.encode_jpeg(img, 82)
+        sha = hashlib.sha256(data).hexdigest()
+        key = f"photos/{pid}/face{size}-{sha[:10]}.jpg"
+        ctx.storage.put_bytes(bucket, key, data, content_type="image/jpeg",
+                              cache_control=IMMUTABLE_CACHE if bucket == "public" else None, overwrite=True)
+        conn.execute("""insert into archive.photo_assets (photo_id, kind, variant, width, height, format, bytes,
+                                                          sha256, bucket, storage_key, pipeline_version)
+                        values (%s, 'face_crop', %s, %s, %s, 'jpeg', %s, %s, %s, %s, %s)""",
+                     (pid, f"f{size}.jpg", size, size, len(data), sha, bucket, key, FACE_CROP_VERSION))
+        made.append(key)
+    for o in old:
+        if o["storage_key"] not in made:
+            ctx.storage.delete(o["bucket"], o["storage_key"])
+    conn.execute("""update archive.face_analyses set quality = quality || %s
+                    where photo_id = %s and detector_version = %s""",
+                 (jsonb({"colours": colours}), pid, F.DETECTOR_VERSION))
+    enqueue(conn, "publish_site", {}, dedupe_key="publish_site", priority=150)
+    return {"made": len(made), "bucket": bucket, "colours": colours}
 
 
 # ── inputs ─────────────────────────────────────────────────────────────────────────

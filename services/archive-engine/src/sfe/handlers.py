@@ -94,12 +94,27 @@ def build_manifest(conn) -> dict[str, dict]:
     photos = conn.execute("""select id::text, day_number, capture_date, caption, published_at, width, height,
                                     day_sequence, day_count, lqip
                              from public_api.photos order by day_number, day_sequence""").fetchall()
-    assets = conn.execute("""select photo_id::text, variant, width, height, format, storage_key
+    assets = conn.execute("""select photo_id::text, kind, variant, width, height, format, storage_key
                              from public_api.photo_assets""").fetchall()
     by_photo: dict[str, list] = {}
+    faces: dict[str, dict] = {}
     for a in assets:
+        if a["kind"] == "face_crop":  # aligned face, eyes always in the same place
+            faces.setdefault(a["photo_id"], {})[str(a["width"])] = a["storage_key"]
+            continue
         by_photo.setdefault(a["photo_id"], []).append(
             {"v": a["variant"], "w": a["width"], "h": a["height"], "f": a["format"], "k": a["storage_key"]})
+    colours = {r["id"]: r["c"] for r in conn.execute(
+        """select fa.photo_id::text as id, fa.quality -> 'colours' as c from archive.face_analyses fa
+           join public_api.photos p on p.id = fa.photo_id where fa.quality ? 'colours'""")}
+
+    def extra(pid: str) -> dict:
+        out: dict = {}
+        if pid in faces:
+            out["face"] = faces[pid]
+        if colours.get(pid):
+            out["colours"] = colours[pid]
+        return out
     artifacts = conn.execute("""select id::text, kind, period_key, params, input_count, width, height,
                                        duration_seconds, bytes, storage_key, created_at
                                 from public_api.artifacts order by kind, period_key""").fetchall()
@@ -107,7 +122,8 @@ def build_manifest(conn) -> dict[str, dict]:
     files: dict[str, dict] = {}
     years: dict[int, list] = {}
     for p in photos:
-        years.setdefault(p["capture_date"].year, []).append({**p, "assets": by_photo.get(p["id"], [])})
+        years.setdefault(p["capture_date"].year, []).append({**p, "assets": by_photo.get(p["id"], []),
+                                                            **extra(p["id"])})
     for y, items in years.items():
         files[f"photos-{y}.json"] = {"schema": "sfe-photos/1", "year": y, "generated_at": now, "photos": items}
     rolling: dict[int, list] = {}
@@ -125,7 +141,7 @@ def build_manifest(conn) -> dict[str, dict]:
         "stats": stats,
         "years": [{"year": y, "count": len(v), "first_day": v[0]["day_number"], "last_day": v[-1]["day_number"],
                    "file": f"photos-{y}.json"} for y, v in sorted(years.items())],
-        "latest": [{**p, "assets": by_photo.get(p["id"], [])} for p in photos[-12:]][::-1],
+        "latest": [{**p, "assets": by_photo.get(p["id"], []), **extra(p["id"])} for p in photos[-12:]][::-1],
         "artifacts": [a for a in artifacts if a["kind"] != "rolling_average"],
         "rolling": {str(w): f"rolling-w{w}.json" for w in sorted(rolling)},
         "about": (conn.execute("select value #>> '{}' as v from archive.project_settings where key = 'about_text'")
@@ -138,7 +154,8 @@ def sync_public_variants(conn, storage) -> dict:
     """Move display variants of public photographs into the public bucket and everything else out
     of it. Each file exists in exactly one bucket (photo_assets.bucket records which)."""
     wanted = {r["storage_key"] for r in conn.execute("select storage_key from public_api.photo_assets")}
-    rows = conn.execute("select id, storage_key, bucket from archive.photo_assets where kind = 'display'").fetchall()
+    rows = conn.execute("""select id, storage_key, bucket from archive.photo_assets
+                           where kind in ('display', 'face_crop')""").fetchall()
     published = withdrawn = 0
     for r in rows:
         should = "public" if r["storage_key"] in wanted else "private"

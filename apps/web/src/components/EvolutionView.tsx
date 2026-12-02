@@ -52,8 +52,11 @@ export function EvolutionView({ frames, rolling }: { frames: Frame[]; rolling: R
   return (
     <div className="grid gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <figure>
-        <div className="relative mx-auto aspect-square max-h-[80svh] bg-ground-raised">
-          {win === 0 || !avg ? (
+        <div className="relative mx-auto aspect-square max-h-[80svh] overflow-hidden rounded-full bg-ground-raised ring-1 ring-rebate">
+          {(win === 0 || !avg) && f.face?.["768"] ? (
+            <img key={f.face["768"]} src={mediaUrl(f.face["768"])} alt={`Original photograph, day ${f.d}, aligned`}
+              className="h-full w-full object-cover" />
+          ) : win === 0 || !avg ? (
             <picture key={f.id}>
               <source type="image/avif" srcSet={srcSet(f.hero, "avif")} sizes="(min-width: 1024px) 60vw, 100vw" />
               <img src={mediaUrl(f.hero.filter((a) => a.f === "jpeg").sort((a, b) => b.w - a.w)[0].k)}

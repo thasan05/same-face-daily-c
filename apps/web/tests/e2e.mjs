@@ -28,17 +28,17 @@ async function check(name, fn) {
   }
 }
 
-await check("home: strip moves through time with the keyboard and opens a day", async () => {
+await check("home: the dial moves through the year with the keyboard and opens a day", async () => {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  const strip = page.getByRole("listbox");
-  const latest = Number(await page.locator('[role="option"][aria-selected="true"]').getAttribute("aria-label").then((s) => s.match(/Day (\d+)/)[1]));
-  await strip.focus();
+  const dial = page.getByRole("slider");
+  const latest = Number(await dial.getAttribute("aria-valuenow"));
+  await dial.focus();
   await page.keyboard.press("ArrowLeft");
-  const sel = await page.locator('[role="option"][aria-selected="true"]').getAttribute("aria-label");
-  assert.match(sel, /^Day \d+/);
-  assert.notEqual(Number(sel.match(/Day (\d+)/)[1]), latest);
+  const now = Number(await dial.getAttribute("aria-valuenow"));
+  assert.ok(now < latest, `expected an earlier day than ${latest}, got ${now}`);
+  assert.match(await dial.getAttribute("aria-valuetext"), new RegExp(`^Day ${now}, `));
   await page.keyboard.press("Enter");
-  await page.waitForURL(/\/archive\/day\/\d+$/);
+  await page.waitForURL(new RegExp(`/archive/day/${now}$`));
 });
 
 await check("day page: arrow keys go to the neighbouring day", async () => {

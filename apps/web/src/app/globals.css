@@ -1,20 +1,21 @@
 @import "tailwindcss";
 
 /*
- * SAME.FACE.DAILY — "silver-gelatin" tokens.
- * Graphite ground, fibre-paper type, silver secondary, rebate lines,
- * and one accent (film edge-print amber) reserved for *today*.
+ * SAME.FACE.DAILY — "the dial".
+ * Night-ink ground (a year is a dial; the face sits in its aperture), bone type, cool mist
+ * secondary, and one accent: the orange of a film camera's date imprint, used only for dates,
+ * "today" and the selected day.
  */
 @theme {
-  --color-ground: #16181b;
-  --color-ground-raised: #1d2024;
-  --color-rebate: #2a2c30;
-  --color-paper: #e7e2d6;
-  --color-silver: #9a9890;
-  --color-dim: #6b6a66;
-  --color-edge: #e2a03f;
-  --color-alert: #e07a6b;
-  --color-ok: #8fb59a;
+  --color-ground: #0d1322;
+  --color-ground-raised: #141c2f;
+  --color-rebate: #243049;
+  --color-paper: #f2ece2;
+  --color-silver: #a7afc2;
+  --color-dim: #6f7893;
+  --color-edge: #ff8a2b;
+  --color-alert: #ff6b5e;
+  --color-ok: #8fd0a6;
 
   --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
   --font-numeral: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
@@ -25,8 +26,8 @@
   --text-body--line-height: 1.6;
   --text-lede: 1.5rem;
   --text-lede--line-height: 1.4;
-  --text-title: 2.25rem;
-  --text-title--line-height: 1.12;
+  --text-title: clamp(2.6rem, 5vw, 4.2rem);
+  --text-title--line-height: 1.02;
 
   --ease-shutter: cubic-bezier(0.2, 0.7, 0.1, 1);
 }
@@ -76,12 +77,32 @@
   .measure {
     max-width: 38rem;
   }
+  /* The date-back imprint: seven-segment orange that glows faintly, as if burned into the film. */
+  .imprint {
+    color: var(--color-edge);
+    filter: drop-shadow(0 0 3px rgb(255 138 43 / 0.55)) drop-shadow(0 0 10px rgb(255 120 30 / 0.25));
+  }
+  .wordmark {
+    font-family: var(--font-numeral);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 0.85;
+  }
   .scrollbar-none {
     scrollbar-width: none;
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* The year fills in clockwise when the dial first appears. */
+@keyframes tick-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.dial-tick {
+  animation: tick-in 0.6s var(--ease-shutter) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

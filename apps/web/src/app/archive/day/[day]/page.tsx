@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { MiniDial } from "@/components/dial/MiniDial";
+import { Print } from "@/components/dial/Print";
+import { imprintText, Segments } from "@/components/dial/Segments";
 import { KeyNav } from "@/components/KeyNav";
-import { Portrait } from "@/components/Portrait";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { getAllPhotos, getDay, getIndex } from "@/lib/archive";
 import { formatDate, mediaUrl, pick } from "@/lib/media";
@@ -46,21 +48,32 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
   const { day } = await params;
   if (!/^\d{1,5}$/.test(day)) notFound();
   const n = Number(day);
-  const [{ photos, prev, next }, index] = await Promise.all([getDay(n), getIndex()]);
+  const [{ photos, prev, next }, index, all] = await Promise.all([getDay(n), getIndex(), getAllPhotos()]);
+  const ringDays = all.filter((p) => p.day_sequence === 1).map((p) => ({ d: p.day_number, date: p.capture_date, c: p.colours?.shirt }));
   const { stats } = index;
   if (n < 1 || n > Math.max(stats.current_day_number, stats.latest_day_number ?? 0)) notFound();
 
   const nav = (
-    <nav aria-label="Days" className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-caption">
-      {prev !== null ? (
-        <Link href={`/archive/day/${prev}`} prefetch className="underline hover:text-edge">Day {prev}</Link>
-      ) : <span className="text-dim">First day</span>}
-      {next !== null ? (
-        <Link href={`/archive/day/${next}`} prefetch className="underline hover:text-edge">Day {next}</Link>
-      ) : <span className="text-dim">Latest day</span>}
-      <Link href={`/compare?a=1&b=${n}`} className="text-silver underline hover:text-paper">Compare with day 1</Link>
-      <Link href={`/archive?y=${expectedDate(stats.start_date, n).slice(0, 4)}&m=${Number(expectedDate(stats.start_date, n).slice(5, 7))}`}
-        className="text-silver underline hover:text-paper">Back to the month</Link>
+    <nav aria-label="Days" className="space-y-5">
+      <div className="grid grid-cols-2 gap-3">
+        {prev !== null ? (
+          <Link href={`/archive/day/${prev}`} prefetch className="group rounded-2xl border border-rebate px-4 py-3 no-underline transition-colors hover:border-edge">
+            <span className="block text-caption text-silver">Previous</span>
+            <span className="numeral text-[2.4rem] font-light group-hover:text-edge">Day {prev}</span>
+          </Link>
+        ) : <span className="rounded-2xl border border-rebate/50 px-4 py-3 text-caption text-dim">First day</span>}
+        {next !== null ? (
+          <Link href={`/archive/day/${next}`} prefetch className="group rounded-2xl border border-rebate px-4 py-3 text-right no-underline transition-colors hover:border-edge">
+            <span className="block text-caption text-silver">Next</span>
+            <span className="numeral text-[2.4rem] font-light group-hover:text-edge">Day {next}</span>
+          </Link>
+        ) : <span className="rounded-2xl border border-rebate/50 px-4 py-3 text-right text-caption text-dim">Latest day</span>}
+      </div>
+      <p className="flex flex-wrap gap-x-6 gap-y-2 text-caption">
+        <Link href={`/compare?a=1&b=${n}`} className="text-silver underline decoration-rebate underline-offset-4 hover:text-paper">Compare with day 1</Link>
+        <Link href={`/archive?y=${expectedDate(stats.start_date, n).slice(0, 4)}&m=${Number(expectedDate(stats.start_date, n).slice(5, 7))}`}
+          className="text-silver underline decoration-rebate underline-offset-4 hover:text-paper">Back to the month</Link>
+      </p>
     </nav>
   );
 
@@ -82,13 +95,14 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
   }
 
   const first = photos[0];
+  const startYear = Number(stats.start_date.slice(0, 4));
   return (
     <article className="pt-8">
       <KeyNav prev={prev !== null ? `/archive/day/${prev}` : null} next={next !== null ? `/archive/day/${next}` : null} />
-      <div className="grid gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
-        <div className="space-y-6">
+      <div className="mx-auto grid max-w-[110rem] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
+        <div className="space-y-8">
           {photos.map((p) => (
-            <Portrait
+            <Print
               key={p.id}
               assets={p.assets}
               lqip={p.lqip}
@@ -97,30 +111,52 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
               width={p.width}
               height={p.height}
               priority={p.day_sequence === 1}
-              imgClassName="h-auto max-h-[88svh] w-full object-contain object-left"
+              date={p.capture_date}
+              stampSize="text-[1.3rem] sm:text-[1.9rem]"
+              className="mx-auto w-fit overflow-hidden rounded-[1.25rem]"
+              imgClassName="h-auto max-h-[88svh] w-auto max-w-full"
             />
           ))}
         </div>
         <div className="lg:sticky lg:top-8 lg:self-start">
-          <h1>
-            <span className="sr-only">Day </span>
-            <span className="numeral block text-[38vw] font-light sm:text-[12rem] lg:text-[16rem]">{n}</span>
-          </h1>
-          <p className="mt-6 text-lede">{formatDate(first.capture_date)}</p>
+          <MiniDial
+            days={ringDays}
+            markDate={first.capture_date}
+            todaySlot={Number(first.capture_date.slice(0, 4)) === startYear ? stats.current_day_number - 1 : null}
+            className="mx-auto w-full max-w-[26rem]"
+          >
+            <h1 className="text-center">
+              <span className="block text-caption text-silver">Day</span>
+              <span className="numeral block text-[clamp(5rem,15vw,9.5rem)] font-light leading-[0.85]">{n}</span>
+            </h1>
+          </MiniDial>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-lede">{formatDate(first.capture_date)}</p>
+            <Segments text={imprintText(first.capture_date)} className="imprint text-[1.6rem]" />
+          </div>
           {photos.map((p) => p.caption && (
-            <blockquote key={p.id} className="measure mt-6 border-l border-rebate pl-4 text-body italic text-paper">
-              {p.caption}
+            <blockquote key={p.id} className="measure mt-8 text-[1.6rem] italic leading-snug text-paper">
+              &ldquo;{p.caption}&rdquo;
             </blockquote>
           ))}
-          <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-caption">
+          <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-rebate pt-6 text-caption">
             <dt className="text-silver">Posted to Instagram</dt>
             <dd>{first.published_at ? dhakaTime(first.published_at, stats.timezone) : "unknown"}</dd>
             <dt className="text-silver">Photographs</dt>
             <dd>{photos.length}</dd>
             <dt className="text-silver">Original size</dt>
             <dd>{first.width} × {first.height}</dd>
+            {first.colours?.shirt && (
+              <>
+                <dt className="text-silver">Colour of the day</dt>
+                <dd className="flex items-center gap-2">
+                  <span className="inline-block size-4 rounded-full ring-1 ring-rebate" style={{ background: first.colours.shirt }} />
+                  {first.colours.shirt}
+                </dd>
+              </>
+            )}
           </dl>
-          <div className="mt-10">{nav}</div>
+          <div className="mt-8">{nav}</div>
           <p className="mt-6 text-caption text-dim">Use the ← and → keys to move between days.</p>
         </div>
       </div>
@@ -136,7 +172,7 @@ export default async function DayPage(props: PageProps<"/archive/day/[day]">) {
       <Suspense fallback={<div className="px-5 pt-12 text-silver sm:px-8">Loading…</div>}>
         <Day params={props.params} />
       </Suspense>
-      <SiteFooter username={index.stats.instagram_username} />
+      <SiteFooter username={index.stats.instagram_username} currentDay={index.stats.current_day_number} />
     </main>
   );
 }
