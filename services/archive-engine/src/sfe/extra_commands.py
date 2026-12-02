@@ -77,6 +77,11 @@ def tick(ctx, *, budget_minutes: float, force_collect: bool = False, backup_afte
     if collect:
         from .collectors.jobs import run_collect
         step("collect", lambda: run_collect(ctx.conn, ctx.settings, ctx.storage, force=force_collect))
+        import os
+        if os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") or getattr(ctx.settings, "drive_credentials_file", None):
+            from .collectors.jobs import make_client
+            # Proves Google sign-in works even before a Drive folder is configured.
+            step("drive_auth", lambda: {"ok": bool(make_client(ctx.settings).whoami())})
     # leave ~4 minutes for backup + health at the end
     step("jobs", lambda: {"processed": drain(ctx, worker, deadline=deadline - 240)})
     heartbeat(ctx.conn, worker, __version__, {"mode": "tick"})

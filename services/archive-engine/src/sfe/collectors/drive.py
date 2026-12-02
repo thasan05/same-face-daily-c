@@ -95,6 +95,10 @@ class GoogleDriveClient(DriveClient):  # pragma: no cover - needs real Google cr
         return DriveFile(f["id"], f["name"], f["mimeType"], int(f["size"]) if f.get("size") else None,
                          f.get("md5Checksum"), _parse_time(f.get("modifiedTime")))
 
+    def whoami(self) -> str:
+        """Cheapest authenticated Drive call: proves the credentials and the Drive API work."""
+        return self.svc.about().get(fields="user(emailAddress)").execute()["user"]["emailAddress"]
+
     def get(self, file_id):
         return self._to(self.svc.files().get(fileId=file_id, fields=self.FIELDS, supportsAllDrives=True).execute())
 
