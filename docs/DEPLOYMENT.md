@@ -53,7 +53,7 @@ folder with. Then paste the folder link in the admin.
 workflow when `SFE_OWNER_DATABASE_URL` (the `postgres` user via the session pooler) is in
 `SFE_SECRETS`. Without it, paste the new migration into Supabase's SQL editor, followed by
 `insert into archive.schema_migrations (version, checksum) values ('<file>', '<sha256 of the file>');`
-(`sha256sum database/migrations/<file>`), so `sfe migrate` stays consistent.
+(`sha256sum database/migrations/<file>`), so `sfe db migrate` stays consistent.
 
 **Logins.** The worker and admin connect as `sfe_worker_login` and `sfe_admin_login`. To change a
 password, in the SQL editor: `alter role sfe_worker_login password '<new>';` then update the secret.

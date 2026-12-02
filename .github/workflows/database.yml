@@ -46,4 +46,4 @@ jobs:
         working-directory: services/archive-engine
         run: |
           uv sync --frozen -q
-          uv run --no-sync sfe migrate 2>/dev/null && echo "migrations up to date"
+          uv run --no-sync sfe db migrate 2>/dev/null && echo "migrations up to date"
