@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { MiniDial } from "@/components/dial/MiniDial";
 import { Print } from "@/components/dial/Print";
 import { imprintText, Segments } from "@/components/dial/Segments";
+import { YearStrip } from "@/components/dial/YearStrip";
 import { KeyNav } from "@/components/KeyNav";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { getAllPhotos, getDay, getIndex } from "@/lib/archive";
@@ -119,17 +119,16 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
           ))}
         </div>
         <div className="lg:sticky lg:top-8 lg:self-start">
-          <MiniDial
+          <h1>
+            <span className="block text-caption text-silver">Day</span>
+            <span className="numeral block text-[clamp(6rem,16vw,11rem)] font-light leading-[0.85]">{n}</span>
+          </h1>
+          <YearStrip
             days={ringDays}
             markDate={first.capture_date}
-            todaySlot={Number(first.capture_date.slice(0, 4)) === startYear ? stats.current_day_number - 1 : null}
-            className="mx-auto w-full max-w-[26rem]"
-          >
-            <h1 className="text-center">
-              <span className="block text-caption text-silver">Day</span>
-              <span className="numeral block text-[clamp(5rem,15vw,9.5rem)] font-light leading-[0.85]">{n}</span>
-            </h1>
-          </MiniDial>
+            today={Number(first.capture_date.slice(0, 4)) === startYear ? stats.current_day_number - 1 : null}
+            className="mt-8"
+          />
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <p className="text-lede">{formatDate(first.capture_date)}</p>
             <Segments text={imprintText(first.capture_date)} className="imprint text-[1.6rem]" />

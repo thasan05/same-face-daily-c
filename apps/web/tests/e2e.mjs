@@ -28,9 +28,15 @@ async function check(name, fn) {
   }
 }
 
-await check("home: the dial moves through the year with the keyboard and opens a day", async () => {
+await check("home: the strip moves through the year with the keyboard and opens a day", async () => {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   const dial = page.getByRole("slider");
+  // the year plays through once on arrival; wait for it to settle on the latest day
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => {
+    const s = document.querySelector('[role="slider"]');
+    return s?.getAttribute("aria-busy") === "false" && s.getAttribute("aria-valuenow") === s.getAttribute("aria-valuemax");
+  });
   const latest = Number(await dial.getAttribute("aria-valuenow"));
   await dial.focus();
   await page.keyboard.press("ArrowLeft");

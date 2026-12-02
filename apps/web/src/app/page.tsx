@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { DialHero } from "@/components/dial/DialHero";
+import { FlipHero } from "@/components/dial/FlipHero";
 import { Print } from "@/components/dial/Print";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { getAllPhotos, getIndex } from "@/lib/archive";
@@ -37,7 +37,7 @@ export default async function Home() {
   return (
     <main>
       <SiteHeader overlay />
-      <DialHero frames={frames} currentDay={stats.current_day_number} startDate={stats.start_date} />
+      <FlipHero frames={frames} currentDay={stats.current_day_number} startDate={stats.start_date} />
 
       {/* Monthly averages */}
       {monthly.length > 0 && (
