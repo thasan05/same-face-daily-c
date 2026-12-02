@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatDate, mediaUrl, srcSet } from "@/lib/media";
+import { swipeDirection } from "@/lib/swipe";
 import type { Frame } from "@/lib/strip";
 import type { RollingItem } from "@/lib/types";
 
@@ -17,6 +18,7 @@ export function EvolutionView({ frames, rolling }: { frames: Frame[]; rolling: R
   const [win, setWin] = useState<Win>(30);
   const [i, setI] = useState(frames.length - 1);
   const [playing, setPlaying] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const maps = useMemo(() => {
     const m: Record<string, Map<number, RollingItem>> = {};
@@ -52,7 +54,15 @@ export function EvolutionView({ frames, rolling }: { frames: Frame[]; rolling: R
   return (
     <div className="grid gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <figure>
-        <div className="relative mx-auto aspect-square max-h-[80svh] overflow-hidden rounded-full bg-ground-raised ring-1 ring-rebate">
+        <div
+          className="relative mx-auto aspect-square max-h-[80svh] overflow-hidden rounded-full bg-ground-raised ring-1 ring-rebate"
+          onTouchStart={(e) => (touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
+          onTouchEnd={(e) => {
+            const dir = swipeDirection(touch.current, { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY });
+            touch.current = null;
+            if (dir) { setPlaying(false); setI(Math.max(0, Math.min(frames.length - 1, i - dir))); }
+          }}
+        >
           {(win === 0 || !avg) && f.face?.["768"] ? (
             <img key={f.face["768"]} src={mediaUrl(f.face["768"])} alt={`Original photograph, day ${f.d}, aligned`}
               className="h-full w-full object-cover" />
@@ -87,10 +97,13 @@ export function EvolutionView({ frames, rolling }: { frames: Frame[]; rolling: R
       <div className="space-y-8">
         <fieldset>
           <legend className="text-caption text-silver">Show</legend>
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             {WINDOWS.map((w) => (
-              <label key={w} className="flex cursor-pointer items-baseline gap-2">
-                <input type="radio" name="win" checked={win === w} onChange={() => setWin(w)} className="accent-[var(--color-edge)]" />
+              <label
+                key={w}
+                className="relative flex h-11 cursor-pointer items-center gap-2 rounded-full border border-rebate px-4 has-[:checked]:border-edge has-[:checked]:text-edge has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-edge"
+              >
+                <input type="radio" name="win" checked={win === w} onChange={() => setWin(w)} className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-full opacity-0" />
                 <span>{w === 0 ? "Original" : `${w}-day average`}</span>
               </label>
             ))}
@@ -100,16 +113,17 @@ export function EvolutionView({ frames, rolling }: { frames: Frame[]; rolling: R
           <label htmlFor="day-range" className="text-caption text-silver">Day</label>
           <input id="day-range" type="range" min={0} max={frames.length - 1} value={i}
             onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }}
-            className="mt-2 w-full accent-[var(--color-edge)]" aria-valuetext={`Day ${f.d}`} />
+            className="mt-2 h-10 w-full accent-[var(--color-edge)]" aria-valuetext={`Day ${f.d}`} />
           <div className="mt-1 flex justify-between text-caption text-dim">
             <span>Day {frames[0].d}</span><span>Day {frames.at(-1)!.d}</span>
           </div>
-          <div className="mt-4 flex gap-5 text-caption">
-            <button onClick={() => { if (i >= frames.length - 1) setI(0); setPlaying((p) => !p); }} className="underline hover:text-edge">
+          <div className="mt-4 flex flex-wrap gap-2 text-caption">
+            <button onClick={() => { if (i >= frames.length - 1) setI(0); setPlaying((p) => !p); }}
+              className="h-11 rounded-full border border-edge/70 px-5 text-edge hover:bg-edge hover:text-ground">
               {playing ? "Pause" : "Play through the days"}
             </button>
-            <button onClick={() => setI(Math.max(0, i - 1))} className="text-silver hover:text-paper" aria-label="Previous day">‹ Previous</button>
-            <button onClick={() => setI(Math.min(frames.length - 1, i + 1))} className="text-silver hover:text-paper" aria-label="Next day">Next ›</button>
+            <button onClick={() => setI(Math.max(0, i - 1))} className="h-11 rounded-full border border-rebate px-4 text-silver hover:text-paper" aria-label="Previous day">‹ Previous</button>
+            <button onClick={() => setI(Math.min(frames.length - 1, i + 1))} className="h-11 rounded-full border border-rebate px-4 text-silver hover:text-paper" aria-label="Next day">Next ›</button>
           </div>
         </div>
         <p className="text-caption text-silver">

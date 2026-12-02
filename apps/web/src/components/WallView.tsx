@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate, mediaUrl } from "@/lib/media";
 import type { Frame } from "@/lib/strip";
 
-const CONTROL = "pointer-events-auto min-w-11 border border-rebate bg-ground/90 px-3 py-2 text-caption hover:border-silver";
+const CONTROL = "pointer-events-auto h-11 min-w-11 rounded-full border border-rebate bg-ground/90 px-4 text-caption backdrop-blur hover:border-silver";
 const MIN = 1;
 const MAX = 14;
 
@@ -124,7 +124,7 @@ export function WallView({ frames }: { frames: Frame[] }) {
           ))}
         </div>
       </div>
-      <div className="pointer-events-none absolute bottom-4 right-4 flex gap-2">
+      <div className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 flex gap-2">
         <button aria-label="Zoom out" onClick={() => zoomAt(1 / 1.4)} className={CONTROL}>−</button>
         <button aria-label="Zoom in" onClick={() => zoomAt(1.4)} className={CONTROL}>+</button>
         <button aria-label="Show everything" onClick={() => { setZ(1); setPos({ x: 0, y: 0 }); }} className={CONTROL}>Fit</button>

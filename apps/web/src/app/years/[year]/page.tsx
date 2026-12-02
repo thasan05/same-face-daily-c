@@ -51,7 +51,7 @@ async function Edition({ params }: { params: Promise<{ year: string }> }) {
           {missing.length > 0 && missing.length <= 30 && (
             <p className="mt-4 text-caption text-silver">
               Missing: {missing.map((d, i) => (
-                <span key={d}>{i > 0 && ", "}<Link href={`/archive/day/${d}`} className="underline">{d}</Link></span>
+                <span key={d}>{i > 0 && ", "}<Link href={`/archive/day/${d}`} className="inline-block py-2 underline">{d}</Link></span>
               ))}
             </p>
           )}
@@ -97,7 +97,7 @@ async function Edition({ params }: { params: Promise<{ year: string }> }) {
           )}
           <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-caption">
             {sheetsMonth.map((a) => (
-              <li key={a.id}><a href={mediaUrl(a.storage_key)} className="underline hover:text-edge">{monthName(Number(a.period_key.slice(5, 7)))}</a></li>
+              <li key={a.id}><a href={mediaUrl(a.storage_key)} className="inline-block py-2 underline hover:text-edge">{monthName(Number(a.period_key.slice(5, 7)))}</a></li>
             ))}
           </ul>
         </section>

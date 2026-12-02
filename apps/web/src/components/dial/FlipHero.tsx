@@ -184,7 +184,7 @@ export function FlipHero({ frames: all, currentDay, startDate }: Props) {
 
   return (
     <section aria-label="The year so far" className="relative">
-      <div className="mx-auto grid min-h-[100svh] max-w-[110rem] items-center gap-x-14 gap-y-10 px-5 pb-16 pt-28 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:pt-24">
+      <div className="mx-auto grid min-h-[100svh] max-w-[110rem] items-center gap-x-14 gap-y-10 px-5 pb-12 pt-24 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:pt-24">
         {/* The face, and the year beneath it */}
         <div className="mx-auto w-full max-w-[min(100%,62svh)]">
           <button
@@ -237,9 +237,9 @@ export function FlipHero({ frames: all, currentDay, startDate }: Props) {
             <button
               type="button"
               onClick={() => (playing ? stop() : play(frames.map((_, k) => k), 70))}
-              className="mt-5 flex items-center gap-2.5 text-caption text-silver hover:text-paper"
+              className="mt-3 flex min-h-11 items-center gap-3 text-caption text-silver hover:text-paper"
             >
-              <span aria-hidden className="flex size-7 items-center justify-center rounded-full border border-rebate">
+              <span aria-hidden className="flex size-9 items-center justify-center rounded-full border border-rebate">
                 {playing ? (
                   <svg viewBox="0 0 10 10" className="size-2.5" fill="currentColor"><rect x="1.5" y="1" width="2.4" height="8" /><rect x="6.1" y="1" width="2.4" height="8" /></svg>
                 ) : (
@@ -247,6 +247,7 @@ export function FlipHero({ frames: all, currentDay, startDate }: Props) {
                 )}
               </span>
               {playing ? "Pause" : "Play the whole year"}
+              <span className="text-dim md:hidden">or drag along the days</span>
             </button>
           </div>
         </div>
@@ -254,17 +255,17 @@ export function FlipHero({ frames: all, currentDay, startDate }: Props) {
         {/* The day */}
         <div className="relative">
           <RunCounter startDate={startDate} fallback={currentDay} />
-          <p className="mt-12 text-caption tracking-wide text-silver">Day</p>
+          <p className="mt-10 text-caption tracking-wide text-silver lg:mt-12">Day</p>
           <h1 className="sr-only">SAME.FACE.DAILY, day {frame.d}</h1>
-          <p aria-hidden className="numeral -ml-[0.04em] text-[34vw] font-light leading-[0.8] text-paper sm:text-[12rem] lg:text-[clamp(10rem,17vw,19rem)]">
+          <p aria-hidden className="numeral -ml-[0.04em] text-[30vw] font-light leading-[0.8] text-paper sm:text-[12rem] lg:text-[clamp(10rem,17vw,19rem)]">
             {frame.d}
           </p>
           <p className="mt-6 text-silver">{formatDate(frame.date)}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-body">
-            <Link href={`/archive/day/${frame.d}`} className="rounded-full border border-edge/70 px-5 py-2 text-edge no-underline transition-colors hover:bg-edge hover:text-ground">
+            <Link href={`/archive/day/${frame.d}`} className="flex min-h-12 items-center rounded-full border border-edge/70 px-6 text-edge no-underline transition-colors hover:bg-edge hover:text-ground">
               Open day {frame.d}
             </Link>
-            <Link href={`/compare?a=1&b=${frame.d}`} className="text-silver no-underline hover:text-paper">
+            <Link href={`/compare?a=1&b=${frame.d}`} className="flex min-h-12 items-center text-silver no-underline hover:text-paper">
               Compare with day 1
             </Link>
           </div>

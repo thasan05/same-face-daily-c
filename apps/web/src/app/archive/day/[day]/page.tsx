@@ -69,10 +69,10 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
           </Link>
         ) : <span className="rounded-2xl border border-rebate/50 px-4 py-3 text-right text-caption text-dim">Latest day</span>}
       </div>
-      <p className="flex flex-wrap gap-x-6 gap-y-2 text-caption">
-        <Link href={`/compare?a=1&b=${n}`} className="text-silver underline decoration-rebate underline-offset-4 hover:text-paper">Compare with day 1</Link>
+      <p className="flex flex-wrap gap-x-6 text-caption">
+        <Link href={`/compare?a=1&b=${n}`} className="inline-block py-2 text-silver underline decoration-rebate underline-offset-4 hover:text-paper">Compare with day 1</Link>
         <Link href={`/archive?y=${expectedDate(stats.start_date, n).slice(0, 4)}&m=${Number(expectedDate(stats.start_date, n).slice(5, 7))}`}
-          className="text-silver underline decoration-rebate underline-offset-4 hover:text-paper">Back to the month</Link>
+          className="inline-block py-2 text-silver underline decoration-rebate underline-offset-4 hover:text-paper">Back to the month</Link>
       </p>
     </nav>
   );
@@ -100,7 +100,7 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
     <article className="pt-8">
       <KeyNav prev={prev !== null ? `/archive/day/${prev}` : null} next={next !== null ? `/archive/day/${next}` : null} />
       <div className="mx-auto grid max-w-[110rem] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
-        <div className="space-y-8">
+        <div className="space-y-8" data-swipe>
           {photos.map((p) => (
             <Print
               key={p.id}
@@ -156,7 +156,10 @@ async function Day({ params }: { params: Promise<{ day: string }> }) {
             )}
           </dl>
           <div className="mt-8">{nav}</div>
-          <p className="mt-6 text-caption text-dim">Use the ← and → keys to move between days.</p>
+          <p className="mt-6 text-caption text-dim">
+            <span className="pointer-coarse:hidden">Use the ← and → keys to move between days.</span>
+            <span className="hidden pointer-coarse:inline">Swipe the photograph to move between days.</span>
+          </p>
         </div>
       </div>
     </article>

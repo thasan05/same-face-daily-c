@@ -15,8 +15,9 @@ export default async function TimelinePage() {
       <div className="px-5 pb-8 pt-12 sm:px-8">
         <h1 className="text-title">Timeline</h1>
         <p className="measure mt-3 text-silver">
-          Each year as a single band: one thin slice of the face for every calendar day. Point at a slice to see the
-          day, or jump straight to a day number or date.
+          Each year as a single band: one thin slice of the face for every calendar day.{" "}
+          <span className="pointer-coarse:hidden">Point at a slice to see the day, or jump straight to a day number or date.</span>
+          <span className="hidden pointer-coarse:inline">Drag a finger along the band to see each day, or jump straight to a day number or date.</span>
         </p>
       </div>
       <TimelineView frames={toFrames(photos)} startDate={index.stats.start_date} currentDay={index.stats.current_day_number} />

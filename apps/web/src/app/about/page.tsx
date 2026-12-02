@@ -102,7 +102,7 @@ export default async function AboutPage() {
 
       {/* The story */}
       <section className="mx-auto max-w-[90rem] px-5 pt-24 sm:px-8">
-        <div className="measure mx-auto space-y-6 text-[1.2rem] leading-[1.75] text-paper/90 lg:ml-[calc(45%+1.5rem)] lg:mr-0">
+        <div className="measure mx-auto space-y-6 text-[1.15rem] leading-[1.7] sm:text-[1.2rem] sm:leading-[1.75] text-paper/90 lg:ml-[calc(45%+1.5rem)] lg:mr-0">
           {opening.map((p, i) => (
             <p key={i} className={i === opening.length - 1 && !custom ? "pt-2 text-[1.45rem] italic leading-snug text-paper" : undefined}>
               {p}
@@ -133,17 +133,24 @@ export default async function AboutPage() {
       {/* Chapters, with the three words between the first and the rest */}
       {CHAPTERS.map((c, i) => (
         <div key={c.title}>
-          <section aria-labelledby={`ch-${i}`} className="mx-auto grid max-w-[90rem] gap-6 px-5 pt-28 sm:px-8 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]">
+          <section aria-labelledby={`ch-${i}`} className="mx-auto grid max-w-[90rem] gap-6 px-5 pt-20 sm:px-8 sm:pt-28 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]">
             <h2 id={`ch-${i}`} className="text-[2rem] leading-tight sm:text-[2.6rem]">{c.title}</h2>
-            <div className="measure space-y-6 text-[1.2rem] leading-[1.75] text-paper/90">
+            <div className="measure space-y-6 text-[1.15rem] leading-[1.7] sm:text-[1.2rem] sm:leading-[1.75] text-paper/90">
               {c.paragraphs.map((p, j) => (
                 <p key={j} className={j === c.paragraphs.length - 1 ? "italic text-paper" : undefined}>{p}</p>
               ))}
             </div>
           </section>
           {i === 0 && (
-            <p aria-label="Time, identity, memory" className="mx-auto mt-28 max-w-[90rem] px-5 text-center font-numeral text-[clamp(2.4rem,8.5vw,8rem)] font-light leading-none tracking-[0.08em] sm:px-8">
-              TIME <span className="text-edge">·</span> IDENTITY <span className="text-edge">·</span> MEMORY
+            <p
+              aria-label="Time, identity, memory"
+              className="mx-auto mt-28 flex max-w-[90rem] flex-col items-center gap-1 px-5 font-numeral text-[clamp(3.6rem,19vw,5rem)] font-light leading-[0.95] tracking-[0.08em] sm:flex-row sm:justify-center sm:gap-[0.35em] sm:px-8 sm:text-[clamp(2.4rem,8.5vw,8rem)]"
+            >
+              <span aria-hidden>TIME</span>
+              <span aria-hidden className="text-edge max-sm:hidden">·</span>
+              <span aria-hidden>IDENTITY</span>
+              <span aria-hidden className="text-edge max-sm:hidden">·</span>
+              <span aria-hidden>MEMORY</span>
             </p>
           )}
         </div>

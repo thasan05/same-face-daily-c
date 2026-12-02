@@ -37,6 +37,24 @@
     color-scheme: dark;
     background: var(--color-ground);
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 1rem;
+  }
+  a,
+  button,
+  input,
+  label,
+  summary,
+  [role="slider"] {
+    touch-action: manipulation;
+  }
+  /* 16px or more stops phones zooming the page when a field is focused. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
   }
   body {
     background: var(--color-ground);
@@ -108,6 +126,19 @@
 .run-fill {
   transform-origin: left;
   animation: run-fill 1.8s var(--ease-shutter) 0.2s both;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+.menu-in {
+  animation: menu-in 0.22s var(--ease-shutter) both;
 }
 .run-dot {
   animation: tick-in 0.5s ease-out 1.8s both;

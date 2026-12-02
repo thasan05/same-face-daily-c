@@ -127,7 +127,7 @@ function SectionHead({ id, title, href, link }: { id: string; title: string; hre
   return (
     <div className="flex items-baseline justify-between gap-6 border-b border-rebate pb-4">
       <h2 id={id} className="text-[1.9rem] leading-tight sm:text-[2.3rem]">{title}</h2>
-      <Link href={href} className="text-caption text-silver no-underline hover:text-edge">{link}</Link>
+      <Link href={href} className="-my-2 shrink-0 py-2 text-caption text-silver no-underline hover:text-edge">{link}</Link>
     </div>
   );
 }

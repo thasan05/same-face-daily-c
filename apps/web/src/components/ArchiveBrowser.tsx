@@ -62,46 +62,43 @@ export function ArchiveBrowser({ frames, startDate }: { frames: Frame[]; startDa
 
   return (
     <div>
-      <div className="sticky top-0 z-20 flex flex-wrap items-baseline gap-x-8 gap-y-3 border-b border-rebate bg-ground/95 px-5 py-3 backdrop-blur sm:px-8">
-        <nav aria-label="Years" className="flex flex-wrap items-baseline gap-x-4 text-caption">
-          <button onClick={() => setParams({ y: null, m: null })} aria-pressed={!y}
-            className={!y ? "text-paper underline" : "text-silver hover:text-paper"}>All</button>
-          {years.map((yr) => (
-            <button key={yr} onClick={() => setParams({ y: String(yr), m: null })} aria-pressed={y === yr}
-              className={y === yr ? "text-paper underline" : "text-silver hover:text-paper"}>{yr}</button>
-          ))}
-        </nav>
+      <div className="sticky top-0 z-20 border-b border-rebate bg-ground/95 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2.5 sm:px-8">
+          <nav aria-label="Years" className="-mx-1 flex items-center gap-1 text-caption">
+            <Chip on={!y} onClick={() => setParams({ y: null, m: null })}>All</Chip>
+            {years.map((yr) => (
+              <Chip key={yr} on={y === yr} onClick={() => setParams({ y: String(yr), m: null })}>{String(yr)}</Chip>
+            ))}
+          </nav>
+          <div className="flex items-center gap-3 text-caption sm:ml-auto">
+            <div role="group" aria-label="Layout" className="flex rounded-full border border-rebate p-0.5">
+              <Chip on={view === "grid"} onClick={() => setParams({ view: null })}>Grid</Chip>
+              <Chip on={view === "calendar"} onClick={() => setParams({ view: "calendar" })}>Calendar</Chip>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const n = Number(goTo);
+                if (n > 0) router.push(`/archive/day/${n}`);
+              }}
+              className="flex items-center gap-1.5"
+            >
+              <label htmlFor="goto" className="sr-only sm:not-sr-only sm:text-silver">Day</label>
+              <input id="goto" inputMode="numeric" pattern="[0-9]*" placeholder="Day" value={goTo} onChange={(e) => setGoTo(e.target.value)}
+                className="numeral h-10 w-[4.5rem] rounded-full border border-rebate bg-transparent px-3 text-lg text-paper outline-none placeholder:text-dim focus:border-edge sm:w-16" />
+              <button type="submit" className="h-10 rounded-full px-3 text-silver hover:text-paper">Go</button>
+            </form>
+          </div>
+        </div>
         {y && (
-          <nav aria-label="Months" className="flex flex-wrap items-baseline gap-x-3 text-caption">
+          <nav aria-label="Months" className="no-scrollbar flex gap-1 overflow-x-auto px-4 pb-2.5 text-caption sm:px-7">
             {monthsOfYear.map((mm) => (
-              <button key={mm} onClick={() => setParams({ m: m === mm ? null : String(mm) })} aria-pressed={m === mm}
-                className={m === mm ? "text-paper underline" : "text-silver hover:text-paper"}>
+              <Chip key={mm} on={m === mm} onClick={() => setParams({ m: m === mm ? null : String(mm) })}>
                 {monthName(mm).slice(0, 3)}
-              </button>
+              </Chip>
             ))}
           </nav>
         )}
-        <div className="ml-auto flex flex-wrap items-baseline gap-x-5 gap-y-2 text-caption">
-          <div role="group" aria-label="Layout" className="flex gap-3">
-            <button onClick={() => setParams({ view: null })} aria-pressed={view === "grid"}
-              className={view === "grid" ? "text-paper underline" : "text-silver hover:text-paper"}>Grid</button>
-            <button onClick={() => setParams({ view: "calendar" })} aria-pressed={view === "calendar"}
-              className={view === "calendar" ? "text-paper underline" : "text-silver hover:text-paper"}>Calendar</button>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const n = Number(goTo);
-              if (n > 0) router.push(`/archive/day/${n}`);
-            }}
-            className="flex items-baseline gap-2"
-          >
-            <label htmlFor="goto" className="text-silver">Day</label>
-            <input id="goto" inputMode="numeric" pattern="[0-9]*" value={goTo} onChange={(e) => setGoTo(e.target.value)}
-              className="numeral w-16 border-b border-rebate bg-transparent text-lg text-paper outline-none focus:border-edge" />
-            <button type="submit" className="text-silver underline hover:text-paper">Go</button>
-          </form>
-        </div>
       </div>
 
       <p className="px-5 pt-6 text-caption text-silver sm:px-8" aria-live="polite">
@@ -117,7 +114,7 @@ export function ArchiveBrowser({ frames, startDate }: { frames: Frame[]; startDa
               <span className="numeral text-xl text-silver">{list.at(-1)!.d}–{list[0].d}</span>
             </h2>
             {view === "grid" ? (
-              <ol className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-5 md:grid-cols-7 xl:grid-cols-10">
+              <ol className="mt-4 grid grid-cols-3 gap-1 sm:grid-cols-5 sm:gap-1.5 md:grid-cols-7 xl:grid-cols-10">
                 {list.map((f) => (
                   <li key={f.id}>
                     <button onClick={() => setOpen(indexOf(f))} aria-label={`Day ${f.d}, ${formatDate(f.date)}`}
@@ -156,10 +153,10 @@ function MonthCalendar({ year, month, list, startDate, onOpen }: {
   const cells = [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   return (
     <div className="mt-4">
-      <div className="grid grid-cols-7 gap-1.5 pb-1 text-caption text-dim" aria-hidden>
-        {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
+      <div className="grid grid-cols-7 gap-1 pb-1 text-[0.8rem] text-dim sm:gap-1.5 sm:text-caption" aria-hidden>
+        {WEEKDAYS.map((d) => <div key={d}><span className="sm:hidden">{d.slice(0, 1)}</span><span className="hidden sm:inline">{d}</span></div>)}
       </div>
-      <ol className="grid grid-cols-7 gap-1.5">
+      <ol className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {cells.map((d, i) => {
           if (d === null) return <li key={`b${i}`} aria-hidden />;
           const iso = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -170,13 +167,13 @@ function MonthCalendar({ year, month, list, startDate, onOpen }: {
               {f ? (
                 <button onClick={() => onOpen(f)} aria-label={`Day ${f.d}, ${formatDate(f.date)}`} className="group block w-full">
                   <img src={mediaUrl(f.t)} alt="" loading="lazy" className="aspect-square w-full object-cover group-hover:opacity-75" />
-                  <span className="absolute left-0 top-0 bg-ground/80 px-1.5 text-caption text-paper">{d}</span>
-                  <span className="numeral absolute bottom-0 right-0 bg-ground/80 px-1.5 pt-0.5 text-base leading-tight text-paper">{f.d}</span>
+                  <span className="absolute left-0 top-0 rounded-br-md bg-ground/80 px-1.5 text-[0.8rem] text-paper sm:text-caption">{d}</span>
+                  <span className="numeral absolute bottom-0 right-0 hidden bg-ground/80 px-1.5 pt-0.5 text-base leading-tight text-paper sm:block">{f.d}</span>
                 </button>
               ) : (
-                <div className="flex aspect-square w-full flex-col justify-between border border-rebate p-1.5 text-caption text-dim">
+                <div className="flex aspect-square w-full flex-col justify-between rounded-sm border border-rebate p-1 text-[0.8rem] text-dim sm:p-1.5 sm:text-caption">
                   <span>{d}</span>
-                  {dayNumber >= 1 && <span className="numeral self-end text-base">{dayNumber}</span>}
+                  {dayNumber >= 1 && <span className="numeral hidden self-end text-base sm:block">{dayNumber}</span>}
                 </div>
               )}
             </li>
@@ -184,5 +181,18 @@ function MonthCalendar({ year, month, list, startDate, onOpen }: {
         })}
       </ol>
     </div>
+  );
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`h-10 shrink-0 rounded-full px-3.5 transition-colors ${on ? "bg-paper text-ground" : "text-silver hover:text-paper"}`}
+    >
+      {children}
+    </button>
   );
 }

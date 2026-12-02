@@ -61,7 +61,7 @@ export function stripViewBox(year: number, height = 44) {
 export function MonthLabels({ year }: { year: number }) {
   const n = yearLength(year);
   return (
-    <div aria-hidden className="relative mt-2 h-4 font-numeral text-[0.72rem] tracking-[0.14em] text-dim">
+    <div aria-hidden className="relative mt-2 h-4 font-numeral text-[0.75rem] tracking-[0.1em] sm:tracking-[0.14em] text-dim">
       {MONTHS.map((m, k) => (
         <span key={m} className="absolute" style={{ left: `${((dayOfYear(`${year}-${String(k + 1).padStart(2, "0")}-01`) - 1) / n) * 100}%` }}>
           {m.toUpperCase()}
