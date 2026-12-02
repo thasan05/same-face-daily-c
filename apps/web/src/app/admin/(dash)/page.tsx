@@ -24,7 +24,8 @@ export default async function Overview() {
       "select id, status, source_name, created_at, counts from archive.imports order by created_at desc limit 6"),
     q<{ key: string; value: unknown }>("select key, value from archive.project_settings"),
     one<{ worker: string; last_seen: string; version: string; recent: boolean }>(
-      "select *, last_seen > now() - interval '10 minutes' as recent from archive.worker_heartbeats order by last_seen desc limit 1"),
+      // A scheduled worker reports how often it runs (info.max_minutes); an always-on worker every few minutes.
+      "select *, last_seen > now() - make_interval(mins => coalesce((info->>'max_minutes')::int, 10)) as recent from archive.worker_heartbeats order by last_seen desc limit 1"),
     one<{ finished_at: string; bytes: number; status: string; restore_tested_at: string | null }>(
       "select * from archive.backups order by started_at desc limit 1"),
     q<{ status: string; n: string }>("select status, count(*) as n from archive.processing_jobs group by status"),

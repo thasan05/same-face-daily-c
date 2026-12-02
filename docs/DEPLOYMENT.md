@@ -5,7 +5,7 @@ The live setup (December 2026) costs nothing and needs no server:
 | Part | Platform | How it updates |
 |---|---|---|
 | Website + admin | Vercel (project root `apps/web`) | Every push to `main` deploys automatically |
-| Worker | GitHub Actions, every 15 minutes (`.github/workflows/worker.yml`) | Uses the code on `main` at each run |
+| Worker | GitHub Actions, every 3 hours (`.github/workflows/worker.yml`), and back-to-back while work is queued | Uses the code on `main` at each run |
 | Database | Supabase Postgres (project `same-face-everyday`, Mumbai) | `database.yml` workflow, or Supabase's SQL editor |
 | Storage | Supabase Storage, buckets `sfe-private` and `sfe-public` | — |
 
@@ -64,7 +64,7 @@ matches its visibility; with films, composites and daily backups expect roughly 
 Another build in the same project already uses ~270 MB of its own buckets. Watch
 *Project → Usage*; Supabase Pro or Cloudflare R2 are the next steps when it fills.
 Supabase pauses free projects after a week with no database activity; the worker's runs every
-15 minutes keep it active.
+3 hours keep it active. Admin changes (corrections, hiding) reach the public site on the next run.
 
 ## Worker on a VPS
 

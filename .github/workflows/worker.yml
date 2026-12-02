@@ -1,6 +1,6 @@
 name: Archive worker
 
-# The archive engine's scheduled runner. Every 15 minutes it checks Google Drive for a new
+# The archive engine's scheduled runner. Every 3 hours it checks Google Drive for a new
 # Instagram export (at the interval set in the admin), processes queued jobs, takes the daily
 # encrypted database backup, and reports health.
 #
@@ -14,7 +14,7 @@ name: Archive worker
 # cron line must be authored by the repository owner's GitHub account, or the schedule may not run.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7 */3 * * *"        # every 3 hours (Instagram exports arrive monthly)
   workflow_dispatch:
     inputs:
       force_collect:
@@ -49,7 +49,7 @@ jobs:
       CONFIGURED: ${{ secrets.SFE_SECRETS != '' }}
       SFE_STORAGE_BACKEND: s3
       SFE_RESTORE_TEST_URL: postgresql://postgres:drill@localhost:5432/postgres
-      SFE_HEARTBEAT_MAX_MINUTES: "40"
+      SFE_HEARTBEAT_MAX_MINUTES: "200"   # 3-hour schedule plus slack
       SFE_WORKER_NAME: github-actions
       # Non-secret settings may also be Actions *variables* (a value in SFE_SECRETS wins):
       SFE_SITE_REVALIDATE_URL: ${{ vars.SFE_SITE_REVALIDATE_URL }}

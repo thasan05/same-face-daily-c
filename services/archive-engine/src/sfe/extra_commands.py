@@ -63,7 +63,9 @@ def tick(ctx, *, budget_minutes: float, force_collect: bool = False, backup_afte
     deadline = time.monotonic() + budget_minutes * 60
     worker = ctx.settings.worker_name
     out: dict = {"worker": worker, "steps": {}}
-    heartbeat(ctx.conn, worker, __version__, {"mode": "tick"})
+    import os
+    hb_info = {"mode": "tick", "max_minutes": int(os.environ.get("SFE_HEARTBEAT_MAX_MINUTES", "10"))}
+    heartbeat(ctx.conn, worker, __version__, hb_info)
 
     def step(name, fn):
         try:
@@ -84,7 +86,7 @@ def tick(ctx, *, budget_minutes: float, force_collect: bool = False, backup_afte
             step("drive_auth", lambda: {"ok": bool(make_client(ctx.settings).whoami())})
     # leave ~4 minutes for backup + health at the end
     step("jobs", lambda: {"processed": drain(ctx, worker, deadline=deadline - 240)})
-    heartbeat(ctx.conn, worker, __version__, {"mode": "tick"})
+    heartbeat(ctx.conn, worker, __version__, hb_info)
 
     def maybe_backup():
         row = ctx.conn.execute("""select max(finished_at) as t, now() as now from archive.backups
